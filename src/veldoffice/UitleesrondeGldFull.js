@@ -476,6 +476,7 @@ define([
 				const recognizedEntries = recognized.map(item => item.entry);
 				const unsupported = base.regular.filter(entry =>
 					recognizedEntries.indexOf(entry) === -1);
+				if(unsupported.length > recognizedEntries.length) return;
 				const errors = [];
 
 				if(!base.validStructure) {

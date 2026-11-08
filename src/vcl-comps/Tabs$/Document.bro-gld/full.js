@@ -1,4 +1,4 @@
-"use veldapps-imbro/gld-full-csv, cavalion-blocks/TimelineOf<>/filtermeting/prototype, amcharts, amcharts.serial";
+"use veldapps-imbro/GldFullCsv, cavalion-blocks/TimelineOf<>/filtermeting/prototype, amcharts, amcharts.serial";
 
 const GldFullCsv = require("veldapps-imbro/GldFullCsv");
 const GraphTheme = require("cavalion-blocks/TimelineOf<>/filtermeting/prototype");
@@ -22,12 +22,12 @@ function isApprovedQuality(group) {
 	const status = String(group && group.status || "").toLowerCase();
 	return status === "goedgekeurd" || status === "approved";
 }
-function renderGldFullPreview(component) {
-	const root = rootFor(component);
+function renderGldFullPreview(root) {
 	const preview = root.qs("#preview");
 	const host = root.qs("#gld-full-preview-chart") || preview;
 	const node = host && host.getNode && host.getNode();
-	const model = GldFullCsv.previewModel(root.vars(["parser-document-result"]) ||
+	const previewModel = root.vars(["document.gldFull.previewModel"]);
+	const model = previewModel(root.vars(["parser-document-result"]) ||
 		root.vars(["parser-document-root"]) || {});
 
 	clearChart(preview);
@@ -51,7 +51,24 @@ function renderGldFullPreview(component) {
 		fillAlpha: index % 2 ? 0.015 : 0.04,
 		lineAlpha: 0
 	}));
-	const graphs = [{
+	const graphs = model.series ? model.series.map(series => ({
+		id: series.field,
+		title: series.title,
+		valueAxis: "waterstand",
+		valueField: series.field,
+		type: "line",
+		lineThickness: 2,
+		lineColor: series.color,
+		balloonColor: series.color,
+		bullet: SERIES_BULLETS.type || "round",
+		bulletSize: SERIES_BULLETS.size || 8,
+		bulletColor: SERIES_BULLETS.color || "white",
+		bulletBorderAlpha: 1,
+		useLineColorForBulletBorder: true,
+		hideBulletsCount: SERIES_BULLETS.max || 80,
+		connect: false,
+		balloonText: "<b>" + series.title + "</b><br>[[category]]<br>[[value]]<br>[[" + series.field + "Remark]]"
+	})) : [{
 		id: "waterstand",
 		title: "Grondwaterstand",
 		valueAxis: "waterstand",
@@ -100,7 +117,7 @@ function renderGldFullPreview(component) {
 		graphs: graphs,
 		valueAxes: [{
 			id: "waterstand",
-			title: "Grondwaterstand (CSV-waarde)",
+			title: "Grondwaterstand (m)",
 			position: "left",
 			color: AXIS_COLOR,
 			axisColor: AXIS_COLOR,
@@ -139,7 +156,7 @@ function renderGldFullPreview(component) {
 			showNextAvailable: true
 		},
 		chartScrollbar: {
-			graph: "waterstand",
+			graph: graphs[0].id,
 			oppositeAxis: false,
 			offset: 30,
 			backgroundAlpha: 0.1,
@@ -177,31 +194,30 @@ function renderGldFullPreview(component) {
 	preview.vars("document.gldFull.chart", chart);
 	return model;
 }
-function scheduleGldFullPreview(component, delay) {
-	if(component.setTimeout instanceof Function) {
-		component.setTimeout("render-gld-full-preview", () => renderGldFullPreview(component), delay || 0);
-	} else {
-		setTimeout(() => renderGldFullPreview(component), delay || 0);
-	}
+function scheduleGldFullPreview(root, delay) {
+	root.setTimeout("render-gld-full-preview", () => renderGldFullPreview(root), delay || 0);
 }
 function activateGldFullFacet(action) {
 	const root = rootFor(action);
 
-	root.vars("document.facet", "gld-full");
+	root.vars("document.facet", root.vars(["document.gldFull.facet"]));
 	root.vars("document.getSpecificFacet", null);
 	root.vars("document.applySpecificFacet", null);
 	root.vars("document.gldFull.renderPreview", renderGldFullPreview);
+	root.vars("document.refreshPreview", renderGldFullPreview);
 	root.qs("#tab-preview").show();
 	scheduleGldFullPreview(root, 100);
 }
 
-[["./Tabs<Document.csv>"], {
+[["Tabs<Document.csv>"], {
 	vars: {
 		document: {
 			"activate-facet": activateGldFullFacet,
 			defaultTab: "tab-preview",
-			facet: "gld-full",
+			facet: "bro-gld/full",
 			gldFull: {
+				facet: "bro-gld/full",
+				previewModel: GldFullCsv.previewModel,
 				renderPreview: renderGldFullPreview
 			}
 		}
@@ -218,7 +234,7 @@ function activateGldFullFacet(action) {
 		},
 		onRender() {
 			if(this.isVisible && this.isVisible()) {
-				scheduleGldFullPreview(this, 100);
+				scheduleGldFullPreview(rootFor(this), 100);
 			}
 		}
 	}, [
@@ -230,7 +246,7 @@ function activateGldFullFacet(action) {
 		onChange(newTab) {
 			const result = this.inherited(arguments);
 			if(result !== false && newTab === this.ud("#tab-preview")) {
-				scheduleGldFullPreview(this, 100);
+				scheduleGldFullPreview(rootFor(this), 100);
 			}
 			return result;
 		}

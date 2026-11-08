@@ -1,7 +1,7 @@
 define(["papaparse"], function(Papa) {
 
 	const PROFILE = "veldapps-imbro/profiles/gld-full-csv";
-	const FACET_URI = "veldapps-imbro/Tabs<Document.gld-full>";
+	const FACET_URI = "veldapps-imbro/Tabs<Document.bro-gld/full>";
 	const FILE_NAME_RE = /^GLD\d+_full\.csv$/i;
 	const GLD_FULL_HEADER = "\"BRO-ID\",\"bronhouder\",,\"kwaliteitsregime\",\"datum eerste meting\",\"datum recentste meting\"";
 	const PAPA_OPTIONS = {
@@ -174,9 +174,18 @@ define(["papaparse"], function(Papa) {
 			throw new Error("Het GLD CSV-bestand bevat geen observaties of metingen.");
 		}
 
-		const values = measurements
-			.map(measurement => measurement.waterstand)
-			.filter(value => value !== null);
+		let minimumWaterstand = null;
+		let maximumWaterstand = null;
+		measurements.forEach(measurement => {
+			const value = measurement.waterstand;
+			if(value === null) return;
+			if(minimumWaterstand === null || value < minimumWaterstand) {
+				minimumWaterstand = value;
+			}
+			if(maximumWaterstand === null || value > maximumWaterstand) {
+				maximumWaterstand = value;
+			}
+		});
 		const fileNameMatches = isGldFullFileName(source);
 		const root = {
 			Registratie: [registration],
@@ -185,7 +194,7 @@ define(["papaparse"], function(Papa) {
 			Metingen: measurements
 		};
 		const result = {
-			type: "bro-gld-full-csv",
+			type: "bro-gld/full",
 			profile: PROFILE,
 			root: root,
 			view: root,
@@ -198,8 +207,8 @@ define(["papaparse"], function(Papa) {
 				"Kwaliteitsregime": registration.kwaliteitsregime,
 				"Observaties": observations.length,
 				"Metingen": measurements.length,
-				"Minimum waterstand": values.length ? Math.min.apply(Math, values) : null,
-				"Maximum waterstand": values.length ? Math.max.apply(Math, values) : null
+				"Minimum waterstand": minimumWaterstand,
+				"Maximum waterstand": maximumWaterstand
 			},
 			meta: {
 				gldFullCsv: {

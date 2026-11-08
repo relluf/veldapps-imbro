@@ -1,3 +1,31 @@
+# `2026/11/08` — Expands GLD formats and makes BRO previews directly navigable
+
+## GLD XML and CSV documents
+
+* Adds [src/Gld.js]() as the shared GLD-A observation and measurement model and [src/GldSr.js]() with [src/vcl-comps/Tabs$/Document.bro.gld.sr.js]() for dedicated `GLD_StartRegistration` data and preview handling.
+* Registers GLD-SR before the general GLD XML profile in [src/profiles/xml.js](), preserves ordinary GLD routing and makes the shared BRO refresh dispatcher reselect the specific SR facet.
+* Adds [src/GldSeriesCsv.js]() and [src/profiles/gld-series-csv.js]() for content-based BRO series-CSV recognition with separate provisional, assessed, control and unknown measurement channels.
+* Renames the full CSV result to `bro-gld/full`, adds the physical [src/vcl-comps/Tabs$/Document.bro-gld/full.js]() and [src/vcl-comps/Tabs$/Document.bro-gld/series.js]() facets and removes the former [src/vcl-comps/Tabs$/Document.gld-full.js]() source.
+* Updates [src/GldFullCsv.js](), [src/bxv.js]() and [src/veldoffice/UitleesrondeGldFull.js]() for the final profile/facet contracts and conservative package recognition when unrelated files dominate an offered collection.
+
+## CPT graph and comparison controls
+
+* Changes [src/Cpt.js]() to sort only the rendered measurement projection by physical depth, preserving source order while preventing long backtracking lines.
+* Adds combined and single-track modes, maaiveld/NAP references, automatic or fixed horizontal scales, selectable curves and comparison with another open CPT document on shared axes.
+* Extends [src/vcl-comps/Tabs$/Document.bro.cpt.js]() with persistent, non-closing option controls and gives critical SVG tracks explicit light fills, strokes and `fill="none"` paths for portable folder previews.
+
+## Shared BRO navigation, validation and facet lifecycle
+
+* Extends [src/BroPreview.js]() and the BHR, BHR-GT, CPT, GLD, GMN, GMW and SAD facets under [src/vcl-comps/Tabs$/]() with canonical source identities, direct preview bookmarks and guarded refresh/activation behavior.
+* Enhances [src/BroValidationResult.js]() and [src/vcl-comps/Tabs$/Document.bro.js]() with status presentation, clickable rule positions and GUID navigation to the original XML while keeping validation-result documents separate from editable sources.
+* Restores the generic XML/CSV parent contracts for package-owned BRO facets, keeps package-specific leaves active and shares validator progress, timeout, abort and error handling across ordinary BRO and SAD documents.
+
+## Documentation, fixtures and regression coverage
+
+* Updates [README.md](), [.md]() and the new [PROMPTS.md]() with the GLD, CPT, validation, source-navigation and facet-resolution contracts.
+* Adds [test/DocumentGenericBase.test.cjs](), [test/Gld.test.js](), [test/GldCsv.test.js](), [test/GldSr.test.js](), [test/Refresh.test.js]() and [test/Sad.test.js]() and extends the existing BRO preview, validation, parser, CPT, GMW, GMN, BHR and uitleesronde suites.
+* Adds [test/fixtures/bro-gld-1.0.xml](), [test/fixtures/bro-gld-sr-1.0.xml]() and [test/fixtures/bro-sad-1.1.xml]() as focused GLD-A, GLD-SR and SAD regression inputs.
+
 # `2026/08/07` Adds GMN inspection and registered GMW comparison
 
 ## GMN documents

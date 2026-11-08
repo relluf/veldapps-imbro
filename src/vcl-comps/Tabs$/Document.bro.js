@@ -23,7 +23,9 @@ const BRO_FACETS = {
 	"bro-cpt": "veldapps-imbro/Tabs<Document.bro.cpt>",
 	"bro-gmn": "veldapps-imbro/Tabs<Document.bro.gmn>",
 	"bro-gmw": "veldapps-imbro/Tabs<Document.bro.gmw>",
-	"bro-gld": "veldapps-imbro/Tabs<Document.bro.gld>"
+	"bro-gld": "veldapps-imbro/Tabs<Document.bro.gld>",
+	"bro-gld/sr": "veldapps-imbro/Tabs<Document.bro.gld.sr>",
+	"bro-sad": "veldapps-imbro/Tabs<Document.bro.sad>"
 };
 const BRO_XML_NAMESPACES = Object.assign({}, Parser.XML_NAMESPACES, {
 	"isbhr": (Parser.XML_NAMESPACES.isbhr || []).concat([
@@ -85,6 +87,43 @@ function broFacetUri(facet, root) {
 	const registered = root && root.vars && root.vars(["document.facetUris." + facet]);
 	return registered || BRO_FACETS[facet] || null;
 }
+function normalizeBroSourceIdentity(value) {
+	value = String(value === undefined || value === null ? "" : value).trim().replace(/^#?[_-]?/, "");
+	const guid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(value);
+	if(guid) return guid[0].toLowerCase();
+	const broId = /\b[A-Z]{3}[A-Z0-9-]{5,}\b/i.exec(value);
+	return broId ? broId[0].toUpperCase() : "";
+}
+function resolveBroSourceIdentity(context) {
+	const session = context && context.session;
+	const cursor = context && context.cursor;
+	if(!session || !cursor || !(session.getLine instanceof Function)) return "";
+	const line = String(session.getLine(cursor.row) || "");
+	const tokens = [];
+	const pattern = /(?:gml:id|xlink:href)\s*=\s*(["'])([^"']+)\1|\b(?:[A-Z]{3}[A-Z0-9-]{5,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/ig;
+	let match;
+	while((match = pattern.exec(line))) {
+		const raw = match[2] || match[0];
+		const valueOffset = match[2] ? match.index + match[0].indexOf(match[2]) : match.index;
+		tokens.push({
+			key: normalizeBroSourceIdentity(raw),
+			value: raw,
+			range: { start: { row: cursor.row, column: valueOffset }, end: { row: cursor.row, column: valueOffset + raw.length } }
+		});
+	}
+	const explicit = tokens.filter(token => token.key && cursor.column >= token.range.start.column &&
+		cursor.column <= token.range.end.column)[0];
+	if(explicit) return explicit;
+	const element = /<[^>]*?(?:broId|objectIdAccountableParty)[^>]*>\s*([^<\s]+)\s*</i.exec(line);
+	const key = normalizeBroSourceIdentity(element && element[1]);
+	return key ? { key: key, value: element[1] } : "";
+}
+function focusBroPreviewIdentity(identity, context) {
+	const root = context && context.root;
+	const focusBookmark = root && root.vars(["document.sourceIdentity.focusBookmark"]);
+	const bookmarked = focusBookmark instanceof Function && focusBookmark(root, identity);
+	return !!bookmarked;
+}
 function getSpecificBroFacetUri(result, opts) {
 	const type = result && result.type || "";
 	if(type === "bro-bhr" || type.startsWith("bro-bhr/")) {
@@ -102,8 +141,14 @@ function getSpecificBroFacetUri(result, opts) {
 	if(type === "bro-gmw" || type.startsWith("bro-gmw/")) {
 		return broFacetUri("bro-gmw", opts && opts.root);
 	}
+	if(type === "bro-gld/sr" || type.startsWith("bro-gld/sr/")) {
+		return broFacetUri("bro-gld/sr", opts && opts.root);
+	}
 	if(type === "bro-gld" || type.startsWith("bro-gld/")) {
 		return broFacetUri("bro-gld", opts && opts.root);
+	}
+	if(type === "bro-sad" || type.startsWith("bro-sad/")) {
+		return broFacetUri("bro-sad", opts && opts.root);
 	}
 	return null;
 }
@@ -521,19 +566,144 @@ function broViewFor(result) {
 	}
 	return null;
 }
-function applyBroView(action) {
-	const root = action.up("Tabs<Document>:root") || action.up(":root");
+function applyBroView(root) {
 	const result = root && root.vars(["parser-document-result"]);
 	const view = broViewFor(result);
 	if(!view) return;
 
-	const alphaview = root.qs("#alphaview");
-	alphaview.vars("sel", [view]);
-	const reflect = alphaview.qs("#reflect");
-	reflect && reflect.execute([view]);
-	root.vars("parser-document-root", view);
 	result.view = view;
 	root.vars("parser-document-result", result);
+	const setDataView = root.vars(["document.setDataView"]);
+	let reflected;
+	if(setDataView instanceof Function) {
+		reflected = setDataView(view);
+	} else {
+		const alphaview = root.qs("#alphaview");
+		alphaview.vars("sel", [view]);
+		const reflect = alphaview.qs("#reflect");
+		reflected = reflect && reflect.execute([view]);
+		root.vars("parser-document-root", view);
+	}
+	return Promise.resolve(reflected).then(() => view);
+}
+function broValidationErrorText(error) {
+	if(typeof error === "string") return error;
+	if(error && typeof error.message === "string") return error.message;
+	try {
+		return JSON.stringify(error, null, 2);
+	} catch(e) {
+		return String(error);
+	}
+}
+function broValidationErrorHtml(error) {
+	const text = broValidationErrorText(error);
+	const match = /((?:regel|line)\s*:\s*)(\d+)(\s*,\s*(?:kolom|column)\s*:\s*)(\d+)/i.exec(text);
+	const fieldLine = error && Number(error.regel || error.line || error.lineNumber);
+	const fieldColumn = error && Number(error.kolom || error.column || error.columnNumber);
+	const line = match ? Number(match[2]) : fieldLine;
+	const column = match ? Number(match[4]) : fieldColumn;
+	const escape = value => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
+
+	if(!(line > 0) || !(column > 0)) return escape(text);
+	const label = match ? match[0] : "regel: " + line + ", kolom: " + column;
+	const link = "<a class='bro-validation-source-link' href='#' data-line='" + line +
+		"' data-column='" + column + "'>" + escape(label) + "</a>";
+	if(match) {
+		return escape(text.slice(0, match.index)) + link + escape(text.slice(match.index + match[0].length));
+	}
+	return link + "\n" + escape(text);
+}
+function openBroValidationSource(root, line, column) {
+	const sourceNode = root.vars(["bro.validation.sourceNode"]);
+	const sourceForm = root.vars(["bro.validation.sourceForm"]) ||
+		sourceNode && sourceNode.getForm && sourceNode.getForm();
+	if(!sourceForm) return false;
+
+	let parent = sourceNode && sourceNode._parent;
+	while(parent) {
+		if(parent.setExpanded instanceof Function) parent.setExpanded(true);
+		parent = parent._parent;
+	}
+	if(sourceNode) {
+		sourceNode.makeVisible && sourceNode.makeVisible();
+		const tree = sourceNode.getTree && sourceNode.getTree();
+		if(tree && tree.setSelection) tree.setSelection([sourceNode]);
+	}
+
+	const goToSource = () => {
+		const ace = sourceForm.qs("#ace");
+		if(!ace) return;
+		ace.show();
+		const editor = ace.getEditor && ace.getEditor();
+		if(!editor) return;
+		editor.gotoLine(line, Math.max(0, column - 1), true);
+		editor.focus();
+	};
+	const toggle = sourceForm.qs("#toggle-source");
+	if(toggle && toggle.getState && toggle.getState() !== true) toggle.execute();
+	window.setTimeout(goToSource, 0);
+	return true;
+}
+function installBroValidationSourceLinks(root, preview) {
+	const node = preview && preview.getNode && preview.getNode();
+	if(!node || root.vars(["bro.validation.sourceLinksInstalled"])) return;
+	root.vars("bro.validation.sourceLinksInstalled", true);
+	node.addEventListener("click", evt => {
+		let target = evt.target;
+		while(target && !(target.classList && target.classList.contains("bro-validation-source-link"))) {
+			target = target.parentNode;
+		}
+		if(!target) return;
+		evt.preventDefault();
+		openBroValidationSource(root, Number(target.getAttribute("data-line")),
+			Number(target.getAttribute("data-column")));
+	});
+}
+function broValidationMarkdown(result) {
+	const errors = result && result.errors instanceof Array ? result.errors : [];
+	const status = String(result && result.status || "Onbekend").replace(/_/g, " ");
+	const text = errors.length ? errors.map(broValidationErrorText).join("\n\n") :
+		"Geen validatiefouten gevonden.";
+	return [
+		"# " + status,
+		"",
+		"~~~text",
+		text,
+		"~~~"
+	].join("\n");
+}
+function renderBroValidationPreview(root, result) {
+	const preview = root.qs("#preview");
+	const tab = root.qs("#tab-preview");
+	const errors = result && result.errors instanceof Array ? result.errors : [];
+	const statusCode = String(result && result.status || "ONBEKEND").replace(/[^A-Za-z0-9_-]/g, "_");
+	const status = statusCode.replace(/_/g, " ");
+	const errorContent = errors.length ? errors.map(error =>
+		"<pre tabindex='0'>" + broValidationErrorHtml(error) + "</pre>").join("\n") :
+		"<pre tabindex='0'>Geen validatiefouten gevonden.</pre>";
+
+	if(!preview || !tab) return false;
+	const content = js.sf([
+		"<section class='bro-validation-preview'>",
+			"<header><strong class='status-%H'>%H</strong></header>",
+			"<div class='bro-validation-errors'>%s</div>",
+		"</section>"
+	].join(""), statusCode, status, errorContent);
+	const show = () => {
+		const source = root.qs("#toggle-source");
+		if(source) source.setContent("<i class='fa fa-file-code-o'></i> <b>bro/validatieresultaat/1.0</b>");
+		preview.setContent(content);
+		installBroValidationSourceLinks(root, preview);
+		tab.set({ text: "Weergave", visible: true, selected: true });
+		preview.show();
+		const sync = root.vars(["document.syncSelectedSection"]);
+		if(sync instanceof Function) sync();
+	};
+	root.vars("document.defaultTab", "tab-preview");
+	show();
+	root.setTimeout("show-bro-validation-preview", show, 0);
+	return true;
 }
 function selectBroValidationErrors(form, result) {
 	const errors = result && result.errors;
@@ -590,12 +760,16 @@ function openBroValidationResult(action, result) {
 	const id = "pouchdb://veldoffice/" + name;
 	const text = JSON.stringify(result, null, "\t");
 	const parent = action.up("vcl/ui/Node-closeable");
+	const sourceForm = action.up("Tabs<Document>:root") || action.up(":root");
 
 	action.bubble("openform", {
 		uri: "Tabs<Document>",
 		title: name,
 		parent: parent,
 		params: {
+			document: {
+				initialTab: { token: "tab-preview" }
+			},
 			instance: {
 				id: id,
 				naam: name,
@@ -604,14 +778,21 @@ function openBroValidationResult(action, result) {
 			resource: {
 				uri: id,
 				text: text,
+				broValidationResult: true,
+				reportMarkdown: broValidationMarkdown(result),
 				generated: Date.now()
 			}
 		},
 		callback_node(node) {
+			node.addClass("validation-result bro-validation-result");
+			node.vars("bro.validation.sourceNode", parent);
 			setBroValidationStatus(node, result.status);
 		},
 		callback(form) {
 			const node = form.up("vcl/ui/Node-closeable");
+			form.vars("bro.validation.sourceNode", parent);
+			form.vars("bro.validation.sourceForm", sourceForm);
+			node.addClass("validation-result bro-validation-result");
 			setBroValidationStatus(form, result.status);
 			setBroValidationStatus(node, result.status);
 			selectBroValidationErrors(form, result);
@@ -645,15 +826,15 @@ function validateBroXml(action, evt) {
 	setBroValidationStatus(root);
 	setBroValidationStatus(node);
 
-	return console.print("Validatieresultaat",
-		new Promise((resolve) => resolve(
+	const request = root.vars(["document.validation.track"])(action, signal =>
 			fetch(endpoint, {
 				method: "POST",
 				cache: "no-cache",
 				headers: headers,
-				body: text
+				body: text,
+				signal: signal
 			})
-			.then(res => !res.ok ? res.text() : res.json().then(res => {
+			.then(res => !res.ok ? res.text().then(message => { throw new Error(message || res.statusText); }) : res.json().then(res => {
 				setBroValidationStatus(root, res.status);
 				setBroValidationStatus(node, res.status);
 
@@ -668,25 +849,49 @@ function validateBroXml(action, evt) {
 
 				return res;
 			}))
-			.finally(() => loading.setTimeout("hide", 250)))
-		)
-	);
+			.finally(() => loading.setTimeout("hide", 250)));
+	return console.print("Validatieresultaat", request);
 }
 function activateBroFacet(action) {
 	const root = action.up("Tabs<Document>:root") || action.up(":root");
-	const type = root && root.vars(["parser-document-type"]) || "";
+	const parsed = root && root.vars(["parser-document-result"]) || {};
+	const type = parsed.type || root && root.vars(["parser-document-type"]) || "";
 	const validationResult = type.startsWith("bro/validatieresultaat/");
-	root.vars("document.facet", "bro");
-	root.vars("document.getSpecificFacet", getSpecificBroFacetUri);
-	root.vars("document.applySpecificFacet", applySpecificBroFacet);
-	applyBroView(action);
+	const activeFacet = String(root.vars(["document.facet"]) || "");
+	const specificFacetActive = activeFacet.startsWith("bro.");
+
+	// Specialised BRO facets activate before this inherited base action. Keep
+	// their projector and renderer: replacing those here made the initial view
+	// correct, but source refreshes fall back to the generic BRO projection.
+	if(!specificFacetActive) {
+		root.vars("document.facet", "bro");
+		root.vars("document.refreshOwnsData", true);
+		root.vars("document.refreshPreview", applyBroView);
+		root.vars("document.getSpecificFacet", getSpecificBroFacetUri);
+		root.vars("document.applySpecificFacet", applySpecificBroFacet);
+		applyBroView(root);
+	}
+	root.vars("document.resolveSourceIdentity", validationResult ? null : resolveBroSourceIdentity);
+	root.vars("document.focusPreviewIdentity", validationResult ? null : focusBroPreviewIdentity);
+	const previewNode = root.qs("#preview") && root.qs("#preview").getNode();
+	if(previewNode) previewNode.setAttribute("data-source-focus-target", "bro-document");
+	const syncSourceIdentityOption = root.vars(["document.sourceIdentity.syncOption"]);
+	syncSourceIdentityOption instanceof Function && syncSourceIdentityOption(root);
+	if(validationResult) renderBroValidationPreview(root, parsed);
 	const validate = root.qs("#validate-document");
+	const actions = root.qs("#document-actions-menu");
+	const showOnMap = root.qs("#show-on-map");
 	validate.setEnabled(!validationResult);
 	validate.setVisible(!validationResult);
-	action.ud("#show-on-map").setVisible(!validationResult);
+	actions && actions.setVisible(!validationResult);
+	showOnMap && showOnMap.setVisible(!validationResult);
+	root.vars("document.validation.actions", validationResult ? [] : [
+		{ action: "validate-document", menu: "document-validation-menu" }
+	]);
+	root.vars(["document.validation.sync"])(root);
 }
 
-[["./Tabs<Document.xml>"], {
+[["Tabs<Document.xml>"], {
 	vars: {
 		document: {
 			"activate-facet": activateBroFacet,
@@ -722,6 +927,20 @@ function activateBroFacet(action) {
 		},
 		on() {
 			showBroOnMap(this);
+		}
+	}],
+	["#preview", {
+		css: {
+			"& .bro-source-identity-selected": "outline:2px solid #3979d9;outline-offset:2px;",
+			"& .bro-validation-preview": "box-sizing:border-box;height:100%;overflow:auto;padding:18px 22px;background:#f7f8fa;color:#26323c;user-select:text;",
+			"& .bro-validation-preview header": "display:flex;align-items:center;gap:16px;margin-bottom:14px;",
+			"& .bro-validation-preview header strong": "font-size:1.15em;",
+			"& .bro-validation-preview header .status-VALIDE": "color:#188038;",
+			"& .bro-validation-preview header .status-WARNING": "color:#b06000;",
+			"& .bro-validation-preview header .status-NIET_VALIDE": "color:#b42318;",
+			"& .bro-validation-preview pre": "box-sizing:border-box;width:100%;max-width:100%;margin:0;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:white;border:1px solid #dfe3e7;border-radius:4px;font:13px/1.55 Menlo,Monaco,Consolas,monospace;user-select:text;",
+			"& .bro-validation-source-link": "color:#1769c2;text-decoration:underline;text-underline-offset:2px;cursor:pointer;",
+			"& .bro-validation-source-link:hover": "color:#0b4f99;"
 		}
 	}]
 ]];

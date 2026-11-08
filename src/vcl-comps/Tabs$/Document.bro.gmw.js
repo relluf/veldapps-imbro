@@ -77,56 +77,62 @@ function compareWithBro(action) {
 }
 function syncGmwActions(root, model) {
 	const compare = root.down("#compare-gmw-with-bro");
-	const actions = root.down("#gmw-actions");
 	const available = Gmw.isBroId(model && model.registeredBroId);
 
 	compare && compare.setEnabled(available);
-	actions && actions.setVisible(true);
 }
 function applyGmwView(root, model) {
 	const result = root.vars("parser-document-result") || {};
-	const alphaview = root.qs("#alphaview");
-	const reflect = alphaview && alphaview.qs("#reflect");
+	let reflected;
 
 	root.vars("document.bro.gmw.model", model);
-	root.vars("parser-document-root", model.view);
 	result.view = model.view;
 	root.vars("parser-document-result", result);
-	if(alphaview) {
-		alphaview.vars("sel", [model.view]);
-		reflect && reflect.execute([model.view]);
+	const setDataView = root.vars(["document.setDataView"]);
+	if(setDataView instanceof Function) {
+		reflected = setDataView(model.view);
+	} else {
+		const alphaview = root.qs("#alphaview");
+		const reflect = alphaview && alphaview.qs("#reflect");
+		root.vars("parser-document-root", model.view);
+		if(alphaview) {
+			alphaview.vars("sel", [model.view]);
+			reflected = reflect && reflect.execute([model.view]);
+		}
 	}
+	root.vars("document.bro.gmw.reflectReady", Promise.resolve(reflected));
 	return model;
 }
-function renderGmwPreview(component) {
-	const root = rootFor(component);
+function renderGmwPreview(root) {
 	const result = root.vars("parser-document-result") || {};
 	if(!isGmwResult(result)) return null;
 	const preview = root.qs("#preview");
 	const node = preview && preview.getNode && preview.getNode();
-	const model = root.vars("document.bro.gmw.model") ||
-		Gmw.model(result);
+	// A source edit replaces parser-document-result. Never reuse the previous
+	// model here: doing so leaves Weergave visually unchanged after reparsing.
+	const model = Gmw.model(result);
 	const registry = BroPreview.createRegistry();
 
-	root.vars("document.bro.gmw.model", model);
+	applyGmwView(root, model);
+	syncGmwActions(root, model);
 	preview && preview.vars("bro.preview.instances", registry.items);
 	if(node) node.innerHTML = Gmw.render(model, {
 		instanceAttrs: (instance, label, meta) =>
 			BroPreview.instanceAttrs(registry, instance, label, meta)
 	});
-	return model;
+	return Promise.resolve(root.vars("document.bro.gmw.reflectReady")).then(() => model);
 }
-function scheduleGmwPreview(component, delay) {
-	if(!isGmwResult(rootFor(component).vars("parser-document-result") || {})) return null;
+function scheduleGmwPreview(root, delay) {
+	if(!isGmwResult(root.vars("parser-document-result") || {})) return null;
 	const render = () => {
 		try {
-			renderGmwPreview(component);
+			return renderGmwPreview(root);
 		} catch(error) {
-			rootFor(component).app().print("bro-gmw.preview", error);
+			root.app().print("bro-gmw.preview", error);
 		}
 	};
-	if(component.setTimeout instanceof Function) {
-		component.setTimeout("render-bro-gmw-preview", render, delay || 0);
+	if(root.setTimeout instanceof Function) {
+		root.setTimeout("render-bro-gmw-preview", render, delay || 0);
 	} else {
 		setTimeout(render, delay || 0);
 	}
@@ -138,8 +144,11 @@ function activateGmwFacet(action) {
 	const model = Gmw.model(result);
 
 	root.vars("document.facet", "bro.gmw");
+	root.vars("document.refreshOwnsData", true);
 	root.vars("document.getSpecificFacet", null);
 	root.vars("document.applySpecificFacet", null);
+	root.vars("document.refreshPreview", renderGmwPreview);
+	root.vars("document.bro.gmw.refreshPreview", renderGmwPreview);
 	root.vars("document.bro.gmw.renderPreview", renderGmwPreview);
 	applyGmwView(root, model);
 	syncGmwActions(root, model);
@@ -155,6 +164,7 @@ function activateGmwFacet(action) {
 			facet: "bro.gmw",
 			bro: {
 				gmw: {
+					refreshPreview: renderGmwPreview,
 					renderPreview: renderGmwPreview
 				}
 			}
@@ -171,23 +181,13 @@ function activateGmwFacet(action) {
 			return compareWithBro(this);
 		}
 	}],
-	["vcl/ui/Popup", ("popup-gmw-actions"), {}, [
+	[("#popup-document-actions"), [
 		["vcl/ui/Button", { action: "compare-gmw-with-bro" }]
-	]],
-	[("#document-actions"), [
-		["vcl/ui/PopupButton", ("gmw-actions"), {
-			content: "<i class='fa fa-th-large'></i> Acties <i class='fa fa-caret-down'></i>",
-			popup: "popup-gmw-actions",
-			origin: "bottom-right",
-			onNodeCreated() {
-				this.nextTick(() => this.setIndex(0));
-			}
-		}]
 	]],
 	["#preview", {
 		css: {
 			'': "overflow:hidden;background:#f7f8fa;color:#26323c;",
-			"& .gmw-preview-header": "box-sizing:border-box;height:44px;padding:12px 18px;background:white;border-bottom:1px solid #dfe3e7;font-size:14px;",
+			"& .gmw-preview-header": "box-sizing:border-box;height:44px;padding:12px 132px 12px 18px;background:white;border-bottom:1px solid #dfe3e7;font-size:14px;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
 			"& .bro-id-link": "color:#1d4ed8;text-decoration:none;cursor:pointer;",
 			"& .bro-id-link:hover": "text-decoration:underline;",
 			"& svg .bro-id-link text": "fill:#1d4ed8;text-decoration:none;",
@@ -238,14 +238,14 @@ function activateGmwFacet(action) {
 			return openRegisteredGmw(this, evt) || BroPreview.open(this, evt) || this.inherited(arguments);
 		},
 		onRender() {
-			if(this.isVisible && this.isVisible()) scheduleGmwPreview(this, 25);
+			if(this.isVisible && this.isVisible()) scheduleGmwPreview(rootFor(this), 25);
 		}
 	}],
 	["#tabs-sections", {
 		onChange(newTab) {
 			const result = this.inherited(arguments);
 			if(result !== false && newTab === this.ud("#tab-preview")) {
-				scheduleGmwPreview(this, 25);
+				scheduleGmwPreview(rootFor(this), 25);
 			}
 			return result;
 		}

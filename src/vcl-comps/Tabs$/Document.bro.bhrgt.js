@@ -10,8 +10,7 @@ function isBhrGtResult(result) {
 	const type = String(result && result.type || "");
 	return type === "bro-bhr-gt" || type.startsWith("bro-bhr-gt/");
 }
-function renderBhrGtPreview(component) {
-	const root = rootFor(component);
+function renderBhrGtPreview(root) {
 	const result = root.vars("parser-document-result") || {};
 	if(!isBhrGtResult(result)) return null;
 	const preview = root.qs("#preview");
@@ -27,20 +26,27 @@ function renderBhrGtPreview(component) {
 	});
 	return model;
 }
-function scheduleBhrGtPreview(component, delay) {
-	if(!isBhrGtResult(rootFor(component).vars("parser-document-result") || {})) return null;
+function scheduleBhrGtPreview(root, delay) {
+	if(!isBhrGtResult(root.vars("parser-document-result") || {})) return null;
 	const render = () => {
 		try {
-			renderBhrGtPreview(component);
+			return renderBhrGtPreview(root);
 		} catch(error) {
-			rootFor(component).app().print("bro-bhr-gt.preview", error);
+			root.app().print("bro-bhr-gt.preview", error);
 		}
 	};
-	if(component.setTimeout instanceof Function) {
-		component.setTimeout("render-bro-bhr-gt-preview", render, delay || 0);
+	if(root.setTimeout instanceof Function) {
+		root.setTimeout("render-bro-bhr-gt-preview", render, delay || 0);
 	} else {
 		setTimeout(render, delay || 0);
 	}
+}
+function refreshBhrGtPreview(root) {
+	const applyBroView = root.vars(["document.bro.applyView"]);
+	const reflected = applyBroView instanceof Function ? applyBroView(root) : null;
+	const model = renderBhrGtPreview(root);
+
+	return Promise.resolve(reflected).then(() => model);
 }
 function activateBhrGtFacet(action) {
 	const root = rootFor(action);
@@ -48,10 +54,13 @@ function activateBhrGtFacet(action) {
 	const applyBroView = root.vars(["document.bro.applyView"]);
 
 	root.vars("document.facet", "bro.bhrgt");
+	root.vars("document.refreshOwnsData", true);
 	root.vars("document.getSpecificFacet", null);
 	root.vars("document.applySpecificFacet", null);
+	root.vars("document.refreshPreview", refreshBhrGtPreview);
+	root.vars("document.bro.bhrgt.refreshPreview", refreshBhrGtPreview);
 	root.vars("document.bro.bhrgt.renderPreview", renderBhrGtPreview);
-	if(typeof applyBroView === "function") applyBroView(action);
+	if(typeof applyBroView === "function") applyBroView(root);
 	root.qs("#tab-preview").show();
 	scheduleBhrGtPreview(root, 50);
 }
@@ -64,6 +73,7 @@ function activateBhrGtFacet(action) {
 			facet: "bro.bhrgt",
 			bro: {
 				bhrgt: {
+					refreshPreview: refreshBhrGtPreview,
 					renderPreview: renderBhrGtPreview
 				}
 			}
@@ -114,14 +124,14 @@ function activateBhrGtFacet(action) {
 			return BroPreview.open(this, evt) || this.inherited(arguments);
 		},
 		onRender() {
-			if(this.isVisible && this.isVisible()) scheduleBhrGtPreview(this, 25);
+			if(this.isVisible && this.isVisible()) scheduleBhrGtPreview(rootFor(this), 25);
 		}
 	}],
 	["#tabs-sections", {
 		onChange(newTab) {
 			const result = this.inherited(arguments);
 			if(result !== false && newTab === this.ud("#tab-preview")) {
-				scheduleBhrGtPreview(this, 25);
+				scheduleBhrGtPreview(rootFor(this), 25);
 			}
 			return result;
 		}

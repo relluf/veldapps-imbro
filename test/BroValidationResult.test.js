@@ -7,6 +7,8 @@ const vm = require("vm");
 
 let BroValidationResult;
 const file = path.resolve(__dirname, "../src/BroValidationResult.js");
+const facetSource = fs.readFileSync(path.resolve(__dirname,
+	"../src/vcl-comps/Tabs$/Document.bro.js"), "utf8");
 const sandbox = {
 	Array: Array,
 	Object: Object,
@@ -23,7 +25,8 @@ const unrelated = {
 	capabilities: { json: true }
 };
 assert.strictEqual(BroValidationResult.classify(unrelated, {
-	doc: { naam: "resultaat.json" }
+	doc: { naam: "resultaat.json" },
+	root: { vars() { return null; } }
 }), null);
 
 const result = {
@@ -34,7 +37,8 @@ const result = {
 	capabilities: { json: true }
 };
 const uri = BroValidationResult.classify(result, {
-	doc: { _values: { naam: "validatie-BHR0001.json" } }
+	doc: { _values: { naam: "validatie-BHR0001.json" } },
+	root: { vars(name) { return name[0] === "resource" ? { broValidationResult: true } : null; } }
 });
 
 assert.strictEqual(uri, "veldapps-imbro/Tabs<Document.bro>");
@@ -44,5 +48,138 @@ assert.strictEqual(result.errors.length, 1);
 assert.strictEqual(result.root, result.view);
 assert.strictEqual(result.capabilities.bro, true);
 assert.strictEqual(result.capabilities.validation, true);
+const instanceResult = {
+	root: { status: "VALID", errors: [] },
+	capabilities: { json: true }
+};
+assert.strictEqual(BroValidationResult.classify(instanceResult, {
+	doc: { getAttributeValue(name) { return name === "naam" ? "validatie-GMW0001.json" : null; } },
+	root: { vars(name) { return name[0] === "resource" ? { broValidationResult: true } : null; } }
+}), "veldapps-imbro/Tabs<Document.bro>");
+const genericValidationJson = {
+	root: { status: "VALID", errors: [] },
+	capabilities: { json: true }
+};
+assert.strictEqual(BroValidationResult.classify(genericValidationJson, {
+	doc: { naam: "validatie-willekeurig.json" },
+	root: { vars() { return null; }, up() { return null; } }
+}), null, "a similarly shaped JSON document outside an XML/BRO context must stay generic JSON");
+const xmlParent = {
+	vars(name) {
+		if(name[0] === "resource") return { name: "GMW0001" };
+		if(name[0] === "control") return {
+			getForm() {
+				return {
+					vars(path) { return path[0] === "parser-document-type" ? "bro-bhr-gt/2.1" : null; }
+				};
+			}
+		};
+		return null;
+	},
+	_parent: null
+};
+assert.strictEqual(BroValidationResult.classify({
+	root: { status: "VALID", errors: [] },
+	capabilities: { json: true }
+}, {
+	doc: { naam: "validatie-GMW0001.json" },
+	root: {
+		vars() { return null; },
+		up() { return { _parent: xmlParent }; }
+	}
+}), "veldapps-imbro/Tabs<Document.bro>", "a validation result below an XML source must be recognized");
+const packageValidation = {};
+const sikbSibling = {
+	vars(name) {
+		if(name[0] === "resource") return { name: "SIKB-document-zonder-extensie" };
+		if(name[0] === "control") return {
+			getForm() {
+				return {
+					vars(path) {
+						if(path[0] === "parser-document-result") {
+							return { type: "sikb/14.8.0", capabilities: { xml: true } };
+						}
+						return null;
+					}
+				};
+			}
+		};
+		return null;
+	}
+};
+const packageParent = {
+	getControls() { return [sikbSibling, packageValidation]; },
+	_parent: null
+};
+packageValidation._parent = packageParent;
+assert.strictEqual(BroValidationResult.classify({
+	root: { status: "VALIDE", errors: [] },
+	capabilities: { json: true }
+}, {
+	doc: { naam: "validatie-BHR-GT.json" },
+	root: {
+		vars() { return null; },
+		up() { return packageValidation; }
+	}
+}), "veldapps-imbro/Tabs<Document.bro>",
+"a validation result beside any XML-facet document in the same package must be recognized");
+const selectedValidation = { _parent: xmlParent };
+const portalTree = { getSelection() { return [selectedValidation]; } };
+assert.strictEqual(BroValidationResult.classify({
+	root: { status: "VALIDE", errors: [] },
+	capabilities: { json: true }
+}, {
+	doc: { naam: "validatie-portal-fallback.json" },
+	root: {
+		vars() { return null; },
+		up(selector) {
+			return selector === "Portal<>" ? { qs() { return portalTree; } } : null;
+		}
+	}
+}), "veldapps-imbro/Tabs<Document.bro>",
+"the selected tree node must provide XML parent context when the form owner chain has no tree node");
+assert.match(facetSource,
+	/function renderBroValidationPreview\([\s\S]*tab\.set\(\{ text: "Weergave", visible: true, selected: true \}\)[\s\S]*root\.vars\("document\.defaultTab", "tab-preview"\)[\s\S]*show-bro-validation-preview/,
+	"BRO validation results must render and open directly on Weergave");
+assert.match(facetSource,
+	/bro\/validatieresultaat\/1\.0<\/b>[\s\S]*tab\.set\(\{ text: "Weergave"/,
+	"BRO validation results must show their exact type label and call the preview tab Weergave");
+assert.match(facetSource,
+	/const parsed = root && root\.vars\(\["parser-document-result"\]\)[\s\S]*const type = parsed\.type \|\|[\s\S]*showOnMap && showOnMap\.setVisible\(!validationResult\)/,
+	"BRO activation must use the classified result type and hide the map action for validation results");
+assert.match(facetSource,
+	/<pre tabindex='0'>" \+ broValidationErrorHtml\(error\) \+ "<\/pre>/,
+	"BRO validation errors must be rendered as selectable, escaped preformatted text");
+assert.match(facetSource,
+	/bro-validation-source-link[\s\S]*data-line[\s\S]*data-column[\s\S]*editor\.gotoLine\(line, Math\.max\(0, column - 1\), true\)/,
+	"a clickable rule/column location must select the source document and navigate its Ace editor");
+{
+	const start = facetSource.indexOf("function broValidationErrorHtml(error)");
+	const end = facetSource.indexOf("function openBroValidationSource", start);
+	const renderError = new Function("broValidationErrorText",
+		facetSource.slice(start, end) + "; return broValidationErrorHtml;")(
+		error => typeof error === "string" ? error : error.message
+	);
+	const html = renderError({ message: "regel: 29, kolom: 59, boodschap: <ongeldig>" });
+	assert.match(html, /class='bro-validation-source-link' href='#' data-line='29' data-column='59'>regel: 29, kolom: 59<\/a>/,
+		"the rendered source location must link to the one-based validator line and column");
+	assert.match(html, /&lt;ongeldig&gt;/,
+		"validation messages must remain HTML-escaped when a source-position link is rendered");
+	const english = renderError({ line: 4, column: 2, message: "Invalid" });
+	assert.match(english, /data-line='4' data-column='2'/,
+		"structured line/column fields must also be navigable");
+}
+assert.match(facetSource,
+	/callback_node\(node\)[\s\S]*node\.addClass\("validation-result bro-validation-result"\)/,
+	"BRO validation-result nodes must have their own status-marker alignment class");
+assert.match(facetSource,
+	/reportMarkdown: broValidationMarkdown\(result\)/,
+	"new validation resources must carry their own readable preview");
+assert.match(facetSource,
+	/initialTab: \{ token: "tab-preview" \}/,
+	"new validation resources must open on Weergave");
+assert.match(facetSource,
+	/broValidationResult: true/,
+	"new validation resources must carry an explicit BRO validation marker");
 
 console.log("BRO validation-result checks: OK");

@@ -208,6 +208,14 @@ assert.match(gmwFacetSource, /reflect\s*&&\s*reflect\.execute\(\[model\.view\]\)
 assert.match(gmwFacetSource, /Vergelijken met de BRO\.\.\./,
 	"de GMW-facet moet de vergelijking via een Acties-menu aanbieden");
 assert.match(gmwFacetSource,
+	/\[\("#popup-document-actions"\), \[[\s\S]*action: "compare-gmw-with-bro"/,
+	"de GMW-vergelijking moet aan het gedeelde documentmenu Acties worden toegevoegd");
+assert.doesNotMatch(gmwFacetSource, /popup-gmw-actions|gmw-actions/,
+	"de GMW-facet mag geen tweede eigen Acties-menu meer introduceren");
+assert.match(broFacetSource,
+	/const actions = root\.qs\("#document-actions-menu"\);[\s\S]*actions && actions\.setVisible\(!validationResult\)/,
+	"de BRO-facet moet het gedeelde Acties-menu tonen voor valideerbare documenten");
+assert.match(gmwFacetSource,
 	/const available = Gmw\.isBroId\(model && model\.registeredBroId\);[\s\S]*compare && compare\.setEnabled\(available\)/,
 	"de vergelijkingsactie mag alleen actief zijn bij een expliciet geregistreerd GMW-BRO-ID");
 assert.match(gmwFacetSource,
@@ -216,6 +224,23 @@ assert.match(gmwFacetSource,
 assert.match(gmwFacetSource,
 	/vergelijking-" \+ report\.broId \+ "-BRO\.md"[\s\S]*Gmw\.markdownReport\(report/,
 	"het vergelijkingsverslag moet als Markdown-document worden geopend");
+assert.doesNotMatch(gmwFacetSource, /refresh-gmw-preview|GMW-weergave nu verversen/,
+	"de oude losse verversknop mag niet naast Weergave blijven staan");
+assert.match(gmwFacetSource,
+	/root\.vars\("document\.refreshPreview", renderGmwPreview\)/,
+	"de GMW-facet moet zijn renderer registreren bij de gedeelde bron-refresh");
+assert.match(broFacetSource,
+	/const activeFacet = String\(root\.vars\(\["document\.facet"\]\)[\s\S]*specificFacetActive = activeFacet\.startsWith\("bro\."\)[\s\S]*if\(!specificFacetActive\) \{[\s\S]*document\.refreshPreview[\s\S]*applyBroView\(root\)/,
+	"de geerfde BRO-facet mag een specifieke BRO-refreshrenderer niet overschrijven");
+assert.match(gmwFacetSource,
+	/function renderGmwPreview[\s\S]*const model = Gmw\.model\(result\)[\s\S]*applyGmwView\(root, model\)/,
+	"de GMW-preview moet na bronwijzigingen altijd uit het actuele parserresultaat worden herbouwd");
+assert.match(gmwFacetSource,
+	/function applyGmwView[\s\S]*document\.bro\.gmw\.reflectReady[\s\S]*function renderGmwPreview[\s\S]*Promise\.resolve\(root\.vars\("document\.bro\.gmw\.reflectReady"\)\)/,
+	"de GMW-refresh moet wachten tot de nieuwe Data-projectie is afgerond");
+assert.doesNotMatch(gmwFacetSource,
+	/function renderGmwPreview[\s\S]*root\.vars\("document\.bro\.gmw\.model"\) \|\|/,
+	"de GMW-preview mag na een bronwijziging geen eerder model hergebruiken");
 assert.strictEqual(intake.info.messageKind, "inname");
 assert.strictEqual(intake.broId, "GMW-INTAKE-1");
 assert.strictEqual(intake.registeredBroId, "",

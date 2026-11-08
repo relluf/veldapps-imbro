@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<isgld:registrationRequest xmlns:isgld="http://www.broservices.nl/xsd/isgld/1.0">
+  <isgld:sourceDocument>
+    <isgld:GLD_Observation />
+  </isgld:sourceDocument>
+</isgld:registrationRequest>

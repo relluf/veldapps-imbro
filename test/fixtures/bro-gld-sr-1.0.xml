@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<isgld:registrationRequest xmlns:isgld="http://www.broservices.nl/xsd/isgld/1.0"
+  xmlns:brocom="http://www.broservices.nl/xsd/brocommon/3.0"
+  xmlns:gldcom="http://www.broservices.nl/xsd/gldcommon/1.0">
+  <brocom:requestReference>referentie-001</brocom:requestReference>
+  <brocom:deliveryAccountableParty>50200097</brocom:deliveryAccountableParty>
+  <brocom:qualityRegime>IMBRO</brocom:qualityRegime>
+  <isgld:sourceDocument>
+    <isgld:GLD_StartRegistration>
+      <isgld:objectIdAccountableParty>Meetpunt1</isgld:objectIdAccountableParty>
+      <isgld:groundwaterMonitoringNet>
+        <gldcom:GroundwaterMonitoringNet>
+          <gldcom:broId>GMN000000000083</gldcom:broId>
+        </gldcom:GroundwaterMonitoringNet>
+      </isgld:groundwaterMonitoringNet>
+      <isgld:groundwaterMonitoringNet>
+        <gldcom:GroundwaterMonitoringNet>
+          <gldcom:broId>GMN000000000084</gldcom:broId>
+        </gldcom:GroundwaterMonitoringNet>
+      </isgld:groundwaterMonitoringNet>
+      <isgld:monitoringPoint>
+        <gldcom:GroundwaterMonitoringTube>
+          <gldcom:broId>GMW000000026292</gldcom:broId>
+          <gldcom:tubeNumber>1</gldcom:tubeNumber>
+        </gldcom:GroundwaterMonitoringTube>
+      </isgld:monitoringPoint>
+    </isgld:GLD_StartRegistration>
+  </isgld:sourceDocument>
+</isgld:registrationRequest>

@@ -184,7 +184,7 @@ const Controller = loadAmd(path.join(imbroSrc, "veldoffice/UitleesrondeGldFull.j
 
 async function main() {
 	const facetSource = fs.readFileSync(path.join(imbroSrc,
-		"vcl-comps/Tabs$/Document.gld-full.js"), "utf8");
+		"vcl-comps/Tabs$/Document.bro-gld/full.js"), "utf8");
 
 	assert.strictEqual(GldFullCsv.isGldFullText(GldFullCsv.GLD_FULL_HEADER), true,
 		"de GLD-full header op de eerste regel moet voldoende zijn voor detectie");
@@ -221,9 +221,23 @@ async function main() {
 	assert.strictEqual(GldFullCsv.parse(gldSource, "GLD000000123_full.csv")
 		.meta.gldFullCsv.registration.broId, "GLD000000123");
 	const parsedByHeader = GldFullCsv.parse(gldSource, "export.csv");
-	assert.strictEqual(parsedByHeader.type, "bro-gld-full-csv");
+	assert.strictEqual(parsedByHeader.type, "bro-gld/full");
 	assert.strictEqual(parsedByHeader.facetUri, GldFullCsv.FACET_URI);
 	assert.strictEqual(parsedByHeader.capabilities.gld, true);
+
+	const largeMeasurement = parseCsvLine(
+		'"2026-01-01T00:01:00Z","0.5","goedgekeurd",,,"geen"');
+	const maximumMeasurement = parseCsvLine(
+		'"2026-01-01T00:02:00Z","2.5","goedgekeurd",,,"geen"');
+	const largeRows = gldSource.split("\n").map(parseCsvLine)
+		.concat(new Array(140000).fill(largeMeasurement));
+	largeRows.push(maximumMeasurement);
+	const largeParsed = GldFullCsv.parseRows(largeRows, "GLD000000123_full.csv");
+	assert.strictEqual(largeParsed.summary.Metingen, 140002,
+		"grote GLD-reeksen moeten zonder functieargumentlimiet verwerkt worden");
+	assert.strictEqual(largeParsed.summary["Minimum waterstand"], 0.5);
+	assert.strictEqual(largeParsed.summary["Maximum waterstand"], 2.5);
+
 	assert.strictEqual(result.root.Uitleesronde[0].formaat, "gld");
 	assert.deepStrictEqual(Array.from(result.view.Controlemetingen), []);
 	assert.strictEqual(row.registratieBroId, "GLD000000123");
@@ -315,13 +329,25 @@ async function main() {
 		doc: { naam: "gemengd" },
 		entries: [
 			{ name: "GLD000000123_full.csv" },
-			{ name: "archief.zip" },
-			{ name: "andere-map/notities.txt" }
+			{ name: "notities.txt" }
 		]
 	}));
 	assert.strictEqual(mixedPackage.root.Uitleesronde[0].status, "NIET_VALIDE");
 	assert.strictEqual(mixedPackage.facetUri, Controller.facetUri);
 	assert.match(mixedPackage.view.Validatie.map(row => row.melding).join(" "), /alleen GLD/);
+
+	const mostlyOtherDocuments = await Controller.process(Object.assign({}, context, {
+		doc: { naam: "VO docs" },
+		entries: [
+			{ name: "BHR000000348182.xml" },
+			{ name: "BHR000000368931_groundlevel.svg" },
+			{ name: "GLD00000013032_full.csv" },
+			{ name: "GMW000000008558.xml" },
+			{ name: "GMW0000000068854_actual.svg" }
+		]
+	}));
+	assert.strictEqual(mostlyOtherDocuments, undefined,
+		"een documentverzameling met overwegend niet-GLD-bestanden is geen GLD-uitleesronde");
 }
 
 main().then(() => {

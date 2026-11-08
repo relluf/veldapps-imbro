@@ -88,6 +88,12 @@ assert.match(profileSource,
 	/profile\("bro-gmn", \["bro-gmn"\], "\(\?:is\|ds\)gmn", "gmn"\)/,
 	"isgmn- en dsgmn-documenten moeten expliciet de bro.gmn-facet selecteren");
 assert.match(gmnFacetSource, /facet:\s*"bro\.gmn"/);
+assert.match(gmnFacetSource,
+	/function renderGmnPreview[\s\S]*Gmn\.model\(result\)[\s\S]*applyGmnView\(root, model\)/,
+	"GMN moet opnieuw uit het actuele parserresultaat projecteren");
+assert.match(gmnFacetSource,
+	/document\.refreshOwnsData[\s\S]*document\.refreshPreview", renderGmnPreview/,
+	"GMN moet zijn Data- en Weergave-refresh registreren");
 assert.match(gmnFacetSource, /defaultTab:\s*"tab-preview"/);
 assert.match(gmnFacetSource, /function isGmnResult[\s\S]*if\(!isGmnResult\(result\)\) return null/,
 	"een achtergebleven GMN-renderer mag geen ander documenttype overschrijven");

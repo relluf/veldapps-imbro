@@ -30,8 +30,11 @@ const bhrFacetSource = fs.readFileSync(path.join(root,
 assert.match(bhrFacetSource, /function isBhrResult[\s\S]*if\(!isBhrResult\(result\)\) return null/,
 	"een achtergebleven BHR-renderer mag geen ander documenttype overschrijven");
 assert.match(bhrFacetSource,
-	/root\.vars\(\["document\.bro\.applyView"\]\)[\s\S]*applyBroView\(action\)/,
+	/root\.vars\(\["document\.bro\.applyView"\]\)[\s\S]*applyBroView\(root\)/,
 	"de directe BHR-facet moet de Data-tab met de specifieke BRO-view vullen");
+assert.match(bhrFacetSource,
+	/function refreshBhrPreview[\s\S]*Promise\.resolve\(reflected\)[\s\S]*document\.refreshOwnsData[\s\S]*document\.refreshPreview", refreshBhrPreview/,
+	"BHR-bronrefresh moet wachten op de nieuwe BRO-dataweergave");
 
 const result = {
 	type: "bro-bhr/1.1",

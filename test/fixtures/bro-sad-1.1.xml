@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dispatchDataResponse xmlns="http://www.broservices.nl/xsd/dssad-internal/1.1"
+    xmlns:brocom="http://www.broservices.nl/xsd/brocommon/3.0"
+    xmlns:gml="http://www.opengis.net/gml/3.2"
+    xmlns:sadcommon="http://www.broservices.nl/xsd/sadcommon-internal/1.1">
+    <brocom:responseType>dispatch</brocom:responseType>
+    <dispatchDocument>
+        <SAD_O gml:id="BRO_1">
+            <brocom:broId>SAD000000000001</brocom:broId>
+            <report>
+                <sadcommon:number>RAPPORT-1</sadcommon:number>
+            </report>
+        </SAD_O>
+    </dispatchDocument>
+</dispatchDataResponse>

@@ -1,4 +1,4 @@
-define(["bxv/Profiles", "./profiles/xml", "./profiles/gld-full-csv"], function(Profiles, XmlProfiles, GldFullCsvProfile) {
+define(["bxv/Profiles", "./profiles/xml", "./profiles/gld-full-csv", "./profiles/gld-series-csv"], function(Profiles, XmlProfiles, GldFullCsvProfile, GldSeriesCsvProfile) {
 
 	const registrations = XmlProfiles.map((profile, index) => ({
 		format: "xml",
@@ -7,6 +7,10 @@ define(["bxv/Profiles", "./profiles/xml", "./profiles/gld-full-csv"], function(P
 	})).concat([{
 		format: "csv",
 		profile: GldFullCsvProfile,
+		options: { priority: 200 }
+	}, {
+		format: "csv",
+		profile: GldSeriesCsvProfile,
 		options: { priority: 200 }
 	}]);
 	const api = {

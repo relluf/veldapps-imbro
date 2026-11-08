@@ -12,47 +12,53 @@ function isGmnResult(result) {
 }
 function applyGmnView(root, model) {
 	const result = root.vars("parser-document-result") || {};
-	const alphaview = root.qs("#alphaview");
-	const reflect = alphaview && alphaview.qs("#reflect");
+	let reflected;
 
 	root.vars("document.bro.gmn.model", model);
-	root.vars("parser-document-root", model.view);
 	result.view = model.view;
 	root.vars("parser-document-result", result);
-	if(alphaview) {
-		alphaview.vars("sel", [model.view]);
-		reflect && reflect.execute([model.view]);
+	const setDataView = root.vars(["document.setDataView"]);
+	if(setDataView instanceof Function) {
+		reflected = setDataView(model.view);
+	} else {
+		const alphaview = root.qs("#alphaview");
+		const reflect = alphaview && alphaview.qs("#reflect");
+		root.vars("parser-document-root", model.view);
+		if(alphaview) {
+			alphaview.vars("sel", [model.view]);
+			reflected = reflect && reflect.execute([model.view]);
+		}
 	}
+	root.vars("document.bro.gmn.reflectReady", Promise.resolve(reflected));
 	return model;
 }
-function renderGmnPreview(component) {
-	const root = rootFor(component);
+function renderGmnPreview(root) {
 	const result = root.vars("parser-document-result") || {};
 	if(!isGmnResult(result)) return null;
 	const preview = root.qs("#preview");
 	const node = preview && preview.getNode && preview.getNode();
-	const model = root.vars("document.bro.gmn.model") || Gmn.model(result);
+	const model = Gmn.model(result);
 	const registry = BroPreview.createRegistry();
 
-	root.vars("document.bro.gmn.model", model);
+	applyGmnView(root, model);
 	preview && preview.vars("bro.preview.instances", registry.items);
 	if(node) node.innerHTML = Gmn.render(model, {
 		instanceAttrs: (instance, label, meta) =>
 			BroPreview.instanceAttrs(registry, instance, label, meta)
 	});
-	return model;
+	return Promise.resolve(root.vars("document.bro.gmn.reflectReady")).then(() => model);
 }
-function scheduleGmnPreview(component, delay) {
-	if(!isGmnResult(rootFor(component).vars("parser-document-result") || {})) return null;
+function scheduleGmnPreview(root, delay) {
+	if(!isGmnResult(root.vars("parser-document-result") || {})) return null;
 	const render = () => {
 		try {
-			renderGmnPreview(component);
+			return renderGmnPreview(root);
 		} catch(error) {
-			rootFor(component).app().print("bro-gmn.preview", error);
+			root.app().print("bro-gmn.preview", error);
 		}
 	};
-	if(component.setTimeout instanceof Function) {
-		component.setTimeout("render-bro-gmn-preview", render, delay || 0);
+	if(root.setTimeout instanceof Function) {
+		root.setTimeout("render-bro-gmn-preview", render, delay || 0);
 	} else {
 		setTimeout(render, delay || 0);
 	}
@@ -64,8 +70,11 @@ function activateGmnFacet(action) {
 	const model = Gmn.model(result);
 
 	root.vars("document.facet", "bro.gmn");
+	root.vars("document.refreshOwnsData", true);
 	root.vars("document.getSpecificFacet", null);
 	root.vars("document.applySpecificFacet", null);
+	root.vars("document.refreshPreview", renderGmnPreview);
+	root.vars("document.bro.gmn.refreshPreview", renderGmnPreview);
 	root.vars("document.bro.gmn.renderPreview", renderGmnPreview);
 	applyGmnView(root, model);
 	root.qs("#tab-preview").show();
@@ -80,6 +89,7 @@ function activateGmnFacet(action) {
 			facet: "bro.gmn",
 			bro: {
 				gmn: {
+					refreshPreview: renderGmnPreview,
 					renderPreview: renderGmnPreview
 				}
 			}
@@ -109,14 +119,14 @@ function activateGmnFacet(action) {
 			return BroPreview.open(this, evt) || this.inherited(arguments);
 		},
 		onRender() {
-			if(this.isVisible && this.isVisible()) scheduleGmnPreview(this, 25);
+			if(this.isVisible && this.isVisible()) scheduleGmnPreview(rootFor(this), 25);
 		}
 	}],
 	["#tabs-sections", {
 		onChange(newTab) {
 			const result = this.inherited(arguments);
 			if(result !== false && newTab === this.ud("#tab-preview")) {
-				scheduleGmnPreview(this, 25);
+				scheduleGmnPreview(rootFor(this), 25);
 			}
 			return result;
 		}

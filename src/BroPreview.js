@@ -23,6 +23,25 @@ define(function() {
 			items: {}
 		};
 	}
+	function sourceIdentityValues(instance, seen, depth) {
+		if(!instance || typeof instance !== "object" || depth > 4) return [];
+		seen = seen || [];
+		if(seen.indexOf(instance) !== -1) return [];
+		seen.push(instance);
+		const values = [];
+		Object.keys(instance).forEach(key => {
+			const value = instance[key];
+			const name = key.split(":").pop().replace(/^@_/, "");
+			if((name === "id" || name === "href" || name === "broId" ||
+				name === "objectIdAccountableParty") && (typeof value === "string" || typeof value === "number")) {
+				values.push(String(value).replace(/^#?[_-]?/, ""));
+			}
+			if(value && typeof value === "object") {
+				sourceIdentityValues(value, seen, depth + 1).forEach(item => values.push(item));
+			}
+		});
+		return values.filter((value, index, all) => value && all.indexOf(value) === index);
+	}
 	function instanceAttrs(registry, instance, label, meta) {
 		if(!registry || !instance || typeof instance !== "object") return "";
 		const key = "bro-" + registry.id + "-" + (++registry.sequence);
@@ -30,7 +49,11 @@ define(function() {
 			instance: instance,
 			meta: meta || {}
 		};
-		return " data-bro-ref='" + key + "' role='button' tabindex='0' aria-label='" +
+		const identities = sourceIdentityValues(instance, [], 0);
+		return " data-bro-ref='" + key + "'" + (identities.length ?
+			" data-source-id='" + escapeHtml(identities.join(" ")) + "'" : "") +
+			" data-source-focus-target='bro-instance'" +
+			" role='button' tabindex='0' aria-label='" +
 			escapeHtml(label || "Open BRO XML-element") + "'";
 	}
 	function refNode(target) {
@@ -85,6 +108,7 @@ define(function() {
 	return {
 		createRegistry: createRegistry,
 		inspectObjectFor: inspectObjectFor,
+		sourceIdentityValues: sourceIdentityValues,
 		instanceAttrs: instanceAttrs,
 		open: open,
 		refNode: refNode

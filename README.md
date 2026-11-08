@@ -9,6 +9,8 @@ wrijvingsgetal en waterspanning als diepteprofielen. Verwijderde lagen,
 voorgeboorde diepte en dissipatietesten worden in hetzelfde profiel gemarkeerd.
 De Data-tab bevat een compact overzicht van de metingen en parameters.
 
+Het openblijvende **Opties**-menu bewaart per geopend document de keuze voor gecombineerde of enkelvoudige banen, diepte onder maaiveld of absolute NAP-hoogte, vaste BRO-referentieschalen of automatische schalen op basis van meetwaarden, en welke aanwezige curven zichtbaar zijn. NAP is alleen beschikbaar als de betrokken CPT-documenten een NAP-hoogte aanleveren. Een tweede geopend CPT-document kan als vergelijking worden gekozen: naast elkaar of gestreept over dezelfde grafiek. Beide grafieken delen daarbij de diepte-as en de horizontale schaal per curve. De vergelijking verdwijnt automatisch wanneer het tweede document wordt gesloten.
+
 ## BRO BHR-documenten
 
 `veldapps-imbro/Tabs<Document.bro.bhr>` is het documentfacet voor
@@ -26,6 +28,10 @@ netwerkidentiteit en één regel per buisreferentie, zodat ook netten met
 honderden `measuringPoint`-elementen overzichtelijk blijven. Meetpunten zijn
 doorklikbaar naar het geparseerde XML-object; geldige GMN- en GMW-BRO-ID's
 linken naar Broloket. De Data-tab bevat daarnaast het originele GMN-document.
+
+## BRO GLD-StartRegistration
+
+`veldapps-imbro/Tabs<Document.bro.gld.sr>` is het documentfacet voor GLD-XML met `GLD_StartRegistration` en type `bro-gld/sr/1.0`. Het erft de algemene BRO-documentbasis. Data toont de startregistratie met object-ID van de bronhouder, GMW-monitoringbuis, buisnummer, nul of meer GMN-monitoringnetten, aanlevergegevens en het originele brondocument. Weergave vat deze velden samen. Observaties en grondwaterstanden horen bij de algemene GLD-meetreeksweergave en worden voor een StartRegistration niet geprojecteerd. De specifieke facetroutering blijft ook bij herparse actief.
 
 ## BRO-validatieresultaten
 

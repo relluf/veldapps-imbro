@@ -16,6 +16,13 @@ function childByLocalName(obj, localName) {
 	return key ? objectValueOf(obj[key]) || obj[key] : null;
 }
 function wrapperByLocalName(obj, localName, seen) {
+	if(obj instanceof Array) {
+		for(const item of obj) {
+			const found = wrapperByLocalName(item, localName, seen);
+			if(found) return found;
+		}
+		return null;
+	}
 	obj = objectValueOf(obj);
 	seen = seen || [];
 	if(!obj || seen.indexOf(obj) !== -1) return null;
@@ -111,6 +118,13 @@ function mixFeatureMembers(view, sikb) {
 	return view;
 }
 function firstByLocalName(obj, localName, seen) {
+	if(obj instanceof Array) {
+		for(const item of obj) {
+			const found = firstByLocalName(item, localName, seen);
+			if(found) return found;
+		}
+		return null;
+	}
 	obj = objectValueOf(obj);
 	seen = seen || [];
 	if(!obj || seen.indexOf(obj) !== -1) return null;
@@ -150,10 +164,9 @@ function embeddedSikbWrapperOf(xml) {
 		wrapperByLocalName(xml, "FeatureCollectionIMSIKB0101");
 }
 function sikbVersionOf(sikb) {
-	const value = js.get("imsikb0101:metaData.imsikb0101:version", sikb) ||
-		js.get("imsikb0101:metaData.imsikb0101:version.@_xlink:href", sikb) ||
-		js.get("metaData.version", sikb) ||
-		js.get("@_xsi:schemaLocation", sikb);
+	const version = childByLocalName(childByLocalName(sikb, "metaData"), "version");
+	const value = scalarValueOf(version) || childByLocalName(version, "href") ||
+		childByLocalName(sikb, "schemaLocation");
 	const match = String(value || "").match(/(?:^|[\/_\s-]v?)(\d+(?:\.\d+){0,2})(?=\.xsd|\/|\s|$)/i);
 	return match ? match[1] : value;
 }
@@ -181,47 +194,116 @@ function broSadViewOf(envelope, sikb, sikbWrapper) {
 	view["SIKB FeatureCollection"] = Array.as(sikb);
 	return view;
 }
-function normalizeBroSadResult(action) {
-	const root = action.up("Tabs<Document>:root") || action.up(":root") || action;
+function broSadEnvelopeViewOf(envelope) {
+	const view = {};
+	const document = firstByLocalName(envelope, "SAD_O") ||
+		firstByLocalName(envelope, "SAD_C") ||
+		firstByLocalName(envelope, "dispatchDocument") || envelope;
+
+	mixRootObjects(view, envelope, "BRO-SAD", 2);
+	view["BRO-SAD"] = Array.as(document);
+	view["BRO-SAD envelop"] = Array.as(envelope);
+	return view;
+}
+function normalizeBroSadResult(root) {
 	const result = root.vars(["parser-document-result"]) || {};
-	const envelope = result.broSadEnvelope || result.broSad || result.xml || result.root;
+	const envelope = result.xml || result.broSadEnvelope || result.broSad || result.root;
 	const sikbWrapper = embeddedSikbWrapperOf(envelope);
-	const sikb = result.sikbXml ||
-		(sikbWrapper && childByLocalName(sikbWrapper, "FeatureCollectionIMSIKB0101")) ||
+	const sikb = (sikbWrapper && childByLocalName(sikbWrapper, "FeatureCollectionIMSIKB0101")) ||
 		embeddedSikbRootOf(envelope);
 
-	if(!envelope || !sikb) {
-		console.warn("[Document.bro.sad] embedded SIKB FeatureCollectionIMSIKB0101 not found", result);
+	if(!envelope) {
 		return result;
 	}
 
-	const view = broSadViewOf(envelope, sikb, sikbWrapper);
-	const sikbVersion = sikbVersionOf(sikb);
+	const view = sikb ? broSadViewOf(envelope, sikb, sikbWrapper) : broSadEnvelopeViewOf(envelope);
+	const sikbVersion = sikb ? sikbVersionOf(sikb) : null;
 	const normalized = Object.assign({}, result, {
 		broSad: envelope,
 		broSadEnvelope: envelope,
 		broSadType: result.type,
 		broSadVersion: result.version,
-		capabilities: Object.assign({}, result.capabilities || {}, { broSad: true, sikb: true, xml: true, view: true }),
+		capabilities: Object.assign({}, result.capabilities || {}, { broSad: true, sikb: !!sikb, xml: true, view: true }),
 		root: view,
-		sikbRoot: sikb,
+		sikbRoot: sikb || undefined,
 		sikbType: sikbVersion ? js.sf("sikb/%s", sikbVersion) : undefined,
 		sikbVersion: sikbVersion,
 		sikbXml: sikb,
 		view: view,
 		xml: envelope
 	});
-	const alphaview = root.qs("#alphaview");
-
 	root.vars("parser-document-result", normalized);
-	root.vars("parser-document-root", view);
 	root.vars("parser-document-xml", envelope);
-	if(alphaview) {
-		alphaview.vars("sel", [view]);
-		const reflect = alphaview.qs("#reflect");
-		reflect && reflect.execute([view]);
+	const setDataView = root.vars(["document.setDataView"]);
+	let reflected;
+	if(setDataView instanceof Function) {
+		reflected = setDataView(view);
+	} else {
+		const alphaview = root.qs("#alphaview");
+		root.vars("parser-document-root", view);
+		if(alphaview) {
+			alphaview.vars("sel", [view]);
+			const reflect = alphaview.qs("#reflect");
+			reflected = reflect && reflect.execute([view]);
+		}
 	}
+	root.vars("document.bro.sad.reflectReady", Promise.resolve(reflected));
 	return normalized;
+}
+function scalarValueOf(value) {
+	if(value instanceof Array) return scalarValueOf(value[0]);
+	if(value && typeof value === "object") {
+		if(value["#text"] !== undefined) return scalarValueOf(value["#text"]);
+		const keys = contentKeysOf(value);
+		return keys.length === 1 ? scalarValueOf(value[keys[0]]) : "";
+	}
+	return value === undefined || value === null ? "" : String(value);
+}
+function firstScalarByLocalName(obj, localName) {
+	return scalarValueOf(firstByLocalName(obj, localName));
+}
+function escapeHtml(value) {
+	return String(value || "").replace(/[&<>"']/g, character => ({
+		"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+	})[character]);
+}
+function renderBroSadEnvelopePreview(root, result) {
+	const preview = root.qs("#sikb_preview_html");
+	const filters = root.qs("#sikb_preview_filter_panel");
+	filters && filters.hide();
+	const envelope = result.broSadEnvelope || result.broSad || result.xml || result.root;
+	const fields = [
+		["BRO-ID", "broId"], ["Naam", "name"], ["Rapportdatum", "reportDate"],
+		["Projecttype", "projectType"], ["Aanleiding", "investigationReason"],
+		["Kwaliteitsregime", "qualityRegime"], ["Registratiestatus", "registrationStatus"]
+	].map(field => [field[0], firstScalarByLocalName(envelope, field[1])]).filter(field => field[1]);
+	const broId = firstScalarByLocalName(envelope, "broId") || "BRO-SAD-document";
+
+	if(preview) preview.setContent(
+		"<div class='bro-sad-preview'><h2>" + escapeHtml(broId) + "</h2>" +
+		(fields.length ? "<dl>" + fields.map(field =>
+			"<dt>" + escapeHtml(field[0]) + "</dt><dd>" + escapeHtml(field[1]) + "</dd>"
+		).join("") + "</dl>" : "<p>Geen samenvattende SAD-velden gevonden.</p>") +
+		"<p>Dit BRO-SAD-document bevat geen ingesloten SIKB-collectie.</p></div>");
+	return result;
+}
+function renderBroSadPreview(root, refresh) {
+	const result = root.vars(["parser-document-result"]) || {};
+	// SIKB's UI callbacks take a child control; keep their scope in this document.
+	const preview = root.qs("#preview");
+	if(result.sikbXml) {
+		const render = root.vars([refresh === true ?
+			"document.sikb.refreshPreview" : "document.sikb.renderPreview"]);
+		return render(preview);
+	}
+	const cancel = root.vars(["document.sikb.cancelPreview"]);
+	cancel && cancel(preview);
+	return renderBroSadEnvelopePreview(root, result);
+}
+function refreshBroSadPreview(root) {
+	normalizeBroSadResult(root);
+	const reflected = root.vars(["document.bro.sad.reflectReady"]);
+	return Promise.all([reflected, renderBroSadPreview(root, true)]).then(values => values[1]);
 }
 function setVisible(root, selector, visible) {
 	const components = root.qsa(selector);
@@ -253,21 +335,26 @@ function updateBroSadDocumentUi(root) {
 		component.update instanceof Function && component.update();
 	});
 }
-function activateBroSadFacet(action) {
-	const root = action.up("Tabs<Document>:root") || action.up(":root") || action;
-	normalizeBroSadResult(action);
+function activateBroSadFacet(root) {
+	const normalized = normalizeBroSadResult(root);
 	const activateSikbUi = root.vars(["document.sikb.activateUi"]);
 	const validateBro = root.qs("#validate-document");
 	const validateSikb = root.down("#validate-sikb-xml");
 	const hasSikbFacet = !!(root.down("#tab-preview") && root.down("#show-sikb-document-on-map"));
-	if(activateSikbUi instanceof Function) {
-		activateSikbUi(action, {
+	if(normalized && normalized.sikbXml && activateSikbUi instanceof Function) {
+		activateSikbUi(root.qs("#activate-document-facet"), {
 			facet: false,
 			validateDocumentVisible: true,
 			validateSikbVisible: false
 		});
 	}
 	root.vars("document.facet", "bro.sad");
+	root.vars("document.refreshOwnsData", true);
+	root.vars("document.activateParsed", activateParsedBroSadFacet);
+	root.vars("document.refreshPreview", refreshBroSadPreview);
+	root.vars("document.previewOnSelect", () => renderBroSadPreview(root));
+	root.vars("document.bro.sad.refreshPreview", refreshBroSadPreview);
+	root.vars("document.bro.sad.renderPreview", renderBroSadPreview);
 	root.vars("document.getSpecificFacet", null);
 	root.vars("document.applySpecificFacet", null);
 
@@ -278,11 +365,17 @@ function activateBroSadFacet(action) {
 	if(validateSikb) {
 		validateSikb.setVisible(false);
 	}
+	root.vars("document.validation.actions", [
+		{ action: "validate-document", menu: "document-validation-menu" }
+	]);
+	root.vars(["document.validation.sync"])(root);
 	const showOnMap = root.qsa("#show-on-map");
 	const sikbPopups = showOnMap.filter(isPopupComponent);
 	showOnMap.forEach(component => component.setVisible(sikbPopups.length ? sikbPopups.indexOf(component) !== -1 : true));
-	setSikbBroSadActionsVisible(root);
+	if(normalized && normalized.sikbXml) setSikbBroSadActionsVisible(root);
+	else setVisible(root, "#tab-preview", true);
 	updateBroSadDocumentUi(root);
+	const ready = Promise.all([root.vars(["document.bro.sad.reflectReady"]), renderBroSadPreview(root)]);
 	if(typeof console !== "undefined" && console.info) {
 		console.info("[Document.bro.sad] activated", {
 			hasSikbFacet: hasSikbFacet,
@@ -292,6 +385,11 @@ function activateBroSadFacet(action) {
 			sikbPopupButtons: sikbPopups.length
 		});
 	}
+	return ready;
+}
+function activateParsedBroSadFacet(root, parsed) {
+	if(parsed) root.vars("parser-document-result", parsed);
+	return activateBroSadFacet(root);
 }
 function validateBroSadXml(action, evt) {
 	const root = action.up("Tabs<Document>:root") || action.up();
@@ -319,15 +417,15 @@ function validateBroSadXml(action, evt) {
 	setBroValidationStatus(root);
 	setBroValidationStatus(node);
 
-	return console.print("Validatieresultaat",
-		new Promise((resolve) => resolve(
+	const request = root.vars(["document.validation.track"])(action, signal =>
 			fetch(endpoint, {
 				method: "POST",
 				cache: "no-cache",
 				headers: headers,
-				body: text
+				body: text,
+				signal: signal
 			})
-			.then(res => !res.ok ? res.text() : res.json().then(res => {
+			.then(res => !res.ok ? res.text().then(message => { throw new Error(message || res.statusText); }) : res.json().then(res => {
 				setBroValidationStatus(root, res.status);
 				setBroValidationStatus(node, res.status);
 
@@ -342,23 +440,34 @@ function validateBroSadXml(action, evt) {
 
 				return res;
 			}))
-			.finally(() => loading.setTimeout("hide", 250)))
-		)
-	);
+			.finally(() => loading.setTimeout("hide", 250)));
+	return console.print("Validatieresultaat", request);
 }
 
 [["veldapps-imsikb/Tabs<Document.sikb>", "./Tabs<Document.bro>"],{
 	vars: {
 		document: {
-			"activate-facet": activateBroSadFacet,
-			facet: "bro.sad"
+			"activate-facet": action => activateBroSadFacet(action.up("Tabs<Document>:root")),
+			facet: "bro.sad",
+			activateParsed: activateParsedBroSadFacet,
+			previewOnSelect: component => renderBroSadPreview(component.up("Tabs<Document>:root")),
+			bro: {
+				sad: {
+					refreshPreview: refreshBroSadPreview,
+					renderPreview: renderBroSadPreview
+				}
+			}
 		}
 	}
 }, [
 	[("#activate-document-facet"), {
 		on() {
-			activateBroSadFacet(this);
-			return this.inherited(arguments);
+			// Compose the SIKB controls first, then make BRO-SAD the final owner of
+			// the parser result, Data projection and preview callback. Doing this in
+			// the opposite order lets inherited SIKB activation render the whole BRO
+			// envelope as a standalone SIKB document (usually as 0 profiles).
+			const result = this.inherited(arguments);
+			return Promise.all([result, activateBroSadFacet(this.up("Tabs<Document>:root"))]);
 		}
 	}],
 	[("#validate-document"), {

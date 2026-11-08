@@ -160,8 +160,11 @@ assert.match(bhrGtFacetSource, /defaultTab:\s*"tab-preview"/,
 assert.match(broFacetSource, /bro:\s*{\s*applyView:\s*applyBroView/,
 	"de generieke BRO-facet moet zijn Data-viewfunctie aan specifieke facets beschikbaar stellen");
 assert.match(bhrGtFacetSource,
-	/root\.vars\(\["document\.bro\.applyView"\]\)[\s\S]*applyBroView\(action\)/,
+	/root\.vars\(\["document\.bro\.applyView"\]\)[\s\S]*applyBroView\(root\)/,
 	"de directe BHR-GT-facet moet de Data-tab met de specifieke BRO-view vullen");
+assert.match(bhrGtFacetSource,
+	/function refreshBhrGtPreview[\s\S]*Promise\.resolve\(reflected\)[\s\S]*document\.refreshOwnsData[\s\S]*document\.refreshPreview", refreshBhrGtPreview/,
+	"BHR-GT-bronrefresh moet wachten op de nieuwe BRO-dataweergave");
 assert.match(bhrGtFacetSource, /BroPreview\.open\(this, evt\)/,
 	"BHR-GT moet klikbare profielobjecten in een Alphaview openen");
 assert.strictEqual(dispatchModel.broId, "BHR000000368931",
