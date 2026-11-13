@@ -411,7 +411,6 @@ function validateBroSadXml(action, evt) {
 		"Authorization": "Basic " + btoa(token)
 	};
 	const loading = action.ud("#loading");
-	const base = action.revertPropertyValue("content").match(/.*>/)[0];
 
 	loading.show();
 	setBroValidationStatus(root);
@@ -429,7 +428,6 @@ function validateBroSadXml(action, evt) {
 				setBroValidationStatus(root, res.status);
 				setBroValidationStatus(node, res.status);
 
-				action.set("content", js.sf("%s %s", base, res.status));
 				if(res.errors && res.errors.length) {
 					res.errors = res.errors.filter(Array.fn.nonNull);
 				}

@@ -1,3 +1,7 @@
+## `2026/11/08` — BRO-validatiemenu behoudt Valideren
+
+De gebruiker meldt met twee schermbeelden dat de BRO-validatieactie na validatie **VALIDE** of **NIET_VALIDE** gaat heten en bevestigt dat er geen bijbehorend issue is. De gewone BRO- en BRO-SAD-validator wijzigen het actie-`content` na de respons niet meer; de statusweergave van document en resultaat blijft actief. Een directe uitvoerproef van beide validatorfuncties met **VALIDE** en **NIET_VALIDE**, `node --check` op beide bronnen, `test/BroValidationResult.test.js` en `git diff --check` slagen. `test/Sad.test.js` stopt op de al bekende ontbrekende `detachSikbPreviewLazyLoading`; browseracceptatie is open. De schermbeelden dienden als referentie en zijn niet openbaar gearchiveerd. Implementatie: [.md]().
+
 ## `2026/11/08` — Actuele changelog-entry en commitboodschap
 
 Op verzoek beschrijft de nieuwe, onderwerpgegroepeerde [CHANGELOG.md]()-entry alle huidige repositorywijzigingen: GLD-A, GLD-SR en full/series-CSV, CPT-weergave en vergelijking, gedeelde BRO-navigatie en validatie, facetlifecycle, documentatie, fixtures en alle nieuwe regressiebestanden. `AGENTS.md-` blijft conform de workspace-instructies als tijdelijk backupbestand buiten beschouwing. Na controle wordt op basis van de definitieve entry en diff een commitboodschap teruggegeven. De bestaande bronwijzigingen zijn niet aangepast en er zijn voor deze documentatiestap geen tests, build, commit, push of deploy uitgevoerd.
