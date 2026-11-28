@@ -235,7 +235,7 @@ function activateGmwFacet(action) {
 			"& .gmw-empty": "margin:40px;padding:32px;text-align:center;color:#6f7981;background:white;border:1px solid #dfe3e7;border-radius:4px;font-size:15px;"
 		},
 		onClick(evt) {
-			return openRegisteredGmw(this, evt) || BroPreview.open(this, evt) || this.inherited(arguments);
+			return BroPreview.open(this, evt) || openRegisteredGmw(this, evt) || this.inherited(arguments);
 		},
 		onRender() {
 			if(this.isVisible && this.isVisible()) scheduleGmwPreview(rootFor(this), 25);

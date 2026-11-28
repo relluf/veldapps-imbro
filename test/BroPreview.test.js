@@ -7,6 +7,12 @@ const vm = require("vm");
 
 let BroPreview;
 let opened;
+const requestedDocuments = [];
+const openedDocuments = [];
+const revealedDocuments = [];
+const documentErrors = [];
+let fetchFailure = null;
+const documentNode = { name: "BRO XML" };
 vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../src/BroPreview.js"), "utf8"), {
 	Array: Array,
 	Function: Function,
@@ -15,6 +21,16 @@ vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../src/BroPreview.js
 			opened = value;
 			return true;
 		}
+	},
+	fetch: {
+		text(uri) {
+			requestedDocuments.push(uri);
+			return fetchFailure ? Promise.reject(fetchFailure) : Promise.resolve("<dispatchDocument/>");
+		}
+	},
+	O(uri, options) {
+		openedDocuments.push({ uri, options });
+		return Promise.resolve(documentNode);
 	},
 	Object: Object,
 	String: String,
@@ -137,3 +153,87 @@ assert.strictEqual(focusBroPreviewIdentity({ key: "GMW000000040214" }, {
 assert.strictEqual(focusCalls, 1, "BRO performs one direct bookmark focus lookup");
 
 console.log("BRO preview interaction checks: OK");
+
+async function checkBroDocumentClicks() {
+	let selected = { name: "source document" };
+	const app = {
+		qs(name) {
+			assert.strictEqual(name, "#reveal-document");
+			return { execute(evt) { revealedDocuments.push(evt.node); } };
+		},
+		print(name, details) { documentErrors.push({ name, details }); },
+		toast(message) { documentErrors.push(message); }
+	};
+	const preview = type => {
+		const portal = { qs() { return { getSelection() { return [selected]; } }; } };
+		const root = {
+			vars() { return { type }; },
+			up(name) { return name === "Portal<>" ? portal : null; }
+		};
+		return {
+			up() { return root; },
+			app() { return app; }
+		};
+	};
+	const event = (id, altKey = true, svg = false) => {
+		const href = "https://broloket.nl/ondergrondgegevens?bro-id=" + id;
+		const link = { getAttribute(name) {
+			return name === (svg ? "xlink:href" : "href") ? href : null;
+		} };
+		return {
+			altKey, prevented: false, stopped: false,
+			target: { closest(selector) {
+				assert.strictEqual(selector, ".bro-id-link");
+				return link;
+			} },
+			preventDefault() { this.prevented = true; },
+			stopPropagation() { this.stopped = true; }
+		};
+	};
+	const ordinary = event("BHR000000377184", false);
+	assert.strictEqual(BroPreview.open(preview("bro-bhr-gt/2.1"), ordinary), false);
+	assert.strictEqual(ordinary.prevented, false, "ordinary Broloket navigation stays native");
+	assert.strictEqual(requestedDocuments.length, 0);
+
+	for(const [type, id, path, svg] of [
+		["bro-bhr-gt/2.1", "BHR000000377184", "/sr/bhrgt/v2/objects/", false],
+		["bro-bhr/2.0", "BHR000000000001", "/sr/bhrp/v2/objects/", true],
+		["bro-cpt/1.1", "CPT000000165039", "/sr/cpt/v1/objects/", true],
+		["bro-gmn/1.0", "GMW000000040214", "/gm/gmw/v1/objects/", false],
+		["bro-gmn/1.0", "GMN000000000001", "/gm/gmn/v1/objects/", false]
+	]) {
+		const evt = event(id, true, svg);
+		const parent = selected;
+		const result = BroPreview.open(preview(type), evt);
+		selected = { name: "changed selection after click" };
+		assert.strictEqual(await result, documentNode);
+		assert.strictEqual(evt.prevented, true);
+		assert.strictEqual(evt.stopped, true);
+		assert.strictEqual(requestedDocuments.at(-1), "https://veldoffice.nl/broservices" + path + id);
+		assert.strictEqual(openedDocuments.at(-1).uri, "/" + id + ".xml");
+		assert.strictEqual(openedDocuments.at(-1).options.text, "<dispatchDocument/>");
+		assert.strictEqual(openedDocuments.at(-1).options.parent, parent,
+			"the document belongs to the node selected at click time");
+		assert.strictEqual(revealedDocuments.at(-1), documentNode,
+			"the opened XML is revealed in the Documents section");
+	}
+	const before = requestedDocuments.length;
+	for(const [type, id] of [["bro-cpt/1.1", "BHR000000377184"],
+		["bro-bhr-gt/2.1", "NOT-A-BRO-ID"]]) {
+		const evt = event(id);
+		assert.strictEqual(BroPreview.open(preview(type), evt), false);
+		assert.strictEqual(evt.prevented, false, "unknown object routes are not intercepted");
+	}
+	assert.strictEqual(requestedDocuments.length, before);
+	fetchFailure = new Error("BRO unavailable");
+	const openedBefore = openedDocuments.length;
+	assert.strictEqual(await BroPreview.open(preview("bro-bhr-gt/2.1"), event("BHR000000377184")), null);
+	assert.strictEqual(openedDocuments.length, openedBefore, "a failed fetch does not open an empty XML");
+	assert.strictEqual(documentErrors[0].details.error, fetchFailure);
+	assert.match(documentErrors[1].content, /BHR000000377184/);
+	console.log("BRO Alt-click opens and reveals the registered XML: OK");
+}
+checkBroDocumentClicks().catch(error => {
+	console.error(error);
+	process.exitCode = 1;
+});

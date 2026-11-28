@@ -183,3 +183,44 @@ assert.match(facetSource,
 	"new validation resources must carry an explicit BRO validation marker");
 
 console.log("BRO validation-result checks: OK");
+
+
+(async () => {
+    const applied = [];
+    const start = facetSource.indexOf("function enhanceBroValidationData(");
+    const end = facetSource.indexOf("function selectBroValidationErrors(", start);
+    const enhance = new Function("MessageColumn", facetSource.slice(start, end) +
+        "return enhanceBroValidationData;")({ apply(column) { applied.push(column); } });
+    const stateful = extra => {
+        const values = new Map();
+        return Object.assign({ vars(key, value) {
+            key = Array.isArray(key) ? key[0] : key;
+            if(arguments.length === 2) values.set(key, value);
+            return values.has(key) ? values.get(key) : this._owner && this._owner.vars([key]);
+        } }, extra);
+    };
+    const column = attribute => stateful({ getAttribute: () => attribute });
+    const message = column("."), metadata = column("status");
+    const list = stateful({ getColumns: () => [message, metadata], render_() {} });
+    const container = stateful({
+        qsa: () => [list],
+        override(name, implementation) { this[name] = implementation; },
+        inherited(args) { args[0]._owner = this; return args[0]; }
+    });
+    list.getOwner = () => container;
+    list._owner = container;
+    const root = { qs: () => ({ qs: () => list }) };
+    enhance(root);
+    enhance(root);
+    assert.deepStrictEqual(applied, [message], "only scalar error columns use the shared message prototype, once");
+    const rebuilt = column(".");
+    let initialized = 0;
+    const fresh = stateful({ getColumns: () => [], render_() {} });
+    fresh.vars("autoColumns.onColumnInit", () => { initialized++; });
+    container.insertComponent(fresh);
+    await Promise.resolve();
+    fresh.vars(["autoColumns.onColumnInit"]).call(fresh, rebuilt);
+    assert.strictEqual(initialized, 1, "navigation retains existing column initialization");
+    assert.deepStrictEqual(applied, [message, rebuilt], "drilled-down error lists also receive the prototype");
+    console.log("BRO validation message-column lifecycle: OK");
+})().catch(error => { console.error(error); process.exitCode = 1; });

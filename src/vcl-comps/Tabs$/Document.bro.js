@@ -1,4 +1,4 @@
-"use js, ol, proj4, veldapps-ol/proj/RD, bxv/Layers, bxv/Parser, bxv/Collectors, veldapps-xml/index, veldapps-imbro/BhrGt, veldapps-imbro/Gmw";
+"use js, ol, proj4, veldapps-ol/proj/RD, bxv/Layers, bxv/Parser, bxv/Collectors, veldapps-xml/index, veldapps-imbro/BhrGt, veldapps-imbro/Gmw, blocks/Factory!blocks/prototypes/Column.message";
 
 const ol = require("ol");
 const proj4 = require("proj4");
@@ -8,6 +8,7 @@ const Collectors = require("bxv/Collectors");
 const Xml = require("veldapps-xml/index");
 const BhrGt = require("veldapps-imbro/BhrGt");
 const Gmw = require("veldapps-imbro/Gmw");
+const MessageColumn = require("blocks/Factory!blocks/prototypes/Column.message");
 require("veldapps-ol/proj/RD");
 const collectObjectsForKeys = Xml.collectObjectsForKeys;
 const collectValuesForKeys = Xml.collectValuesForKeys;
@@ -458,6 +459,7 @@ function showBroOnMap(action) {
 		return;
 	}
 	action.app().toast({ content: js.sf("%H geladen", documentUriFor(action)), classes: "fade glassy" });
+	return OL.ud("#ol-document-added").execute(added);
 }
 function firstPayloadObject(item) {
 	if(!item || typeof item !== "object") return item;
@@ -705,6 +707,41 @@ function renderBroValidationPreview(root, result) {
 	root.setTimeout("show-bro-validation-preview", show, 0);
 	return true;
 }
+function enhanceBroValidationData(root) {
+	const alphaview = root.qs("#alphaview");
+	if(!alphaview) return;
+	const configureColumn = column => {
+		if(column.getAttribute() !== "." || column.vars(["bro.validation.messageColumn"])) return;
+		column.vars("bro.validation.messageColumn", true);
+		MessageColumn.apply(column, column, null, [], []);
+	};
+	const enhanceList = list => {
+		if(list.vars(["bro.validation.messageRows"])) return;
+		list.vars("bro.validation.messageRows", true);
+		const onColumnInit = list.vars(["autoColumns.onColumnInit"]);
+		list.vars("autoColumns.onColumnInit", function(column) {
+			if(typeof onColumnInit === "function") onColumnInit.call(this, column);
+			configureColumn(column);
+		});
+		list.getColumns().forEach(configureColumn);
+		list.render_(true);
+	};
+	const attach = container => {
+		if(container.vars(["bro.validation.messageContainer"])) return;
+		container.vars("bro.validation.messageContainer", true);
+		container.override("insertComponent", function(component) {
+			const result = this.inherited(arguments);
+			if(typeof component.getColumns === "function") Promise.resolve().then(() => {
+				if(component._owner === container) enhanceList(component);
+			});
+			return result;
+		});
+		container.qsa("vcl/ui/List").forEach(enhanceList);
+	};
+	const list = alphaview.qs("#list");
+	if(list) attach(list.getOwner());
+	else alphaview.once("container-ready", attach);
+}
 function selectBroValidationErrors(form, result) {
 	const errors = result && result.errors;
 	if(!(errors instanceof Array)) return;
@@ -875,7 +912,10 @@ function activateBroFacet(action) {
 	if(previewNode) previewNode.setAttribute("data-source-focus-target", "bro-document");
 	const syncSourceIdentityOption = root.vars(["document.sourceIdentity.syncOption"]);
 	syncSourceIdentityOption instanceof Function && syncSourceIdentityOption(root);
-	if(validationResult) renderBroValidationPreview(root, parsed);
+	if(validationResult) {
+		enhanceBroValidationData(root);
+		renderBroValidationPreview(root, parsed);
+	}
 	const validate = root.qs("#validate-document");
 	const actions = root.qs("#document-actions-menu");
 	const showOnMap = root.qs("#show-on-map");
@@ -918,13 +958,13 @@ function activateBroFacet(action) {
 	]],
 	
 	["vcl/Action", ("show-on-map"), {
-		content: js.sf("<i class='fa fa-map-marker'></i> %s", locale("-show-on-map")),
+		content: js.sf("<i class='fa fa-map-o'></i> %s", locale("-show-on-map")),
 		visible: false,
 		vars: {
 			document: { action: { batch: true } }
 		},
 		on() {
-			showBroOnMap(this);
+			return showBroOnMap(this);
 		}
 	}],
 	["#preview", {

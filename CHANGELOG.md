@@ -1,3 +1,18 @@
+# `2026/11/28` — Opens BRO documents from previews and improves map navigation
+
+BRO identifiers in previews can open their registered XML, while validation tables and document map actions use the shared inspection and navigation behavior.
+
+## BRO preview and validation
+
+* Changes [src/BroPreview.js]() and [src/vcl-comps/Tabs$/Document.bro.gmw.js]() so Alt/Option-click on a BRO ID opens its registered XML under the selected Documents node, while an ordinary click keeps object inspection.
+* Changes [src/vcl-comps/Tabs$/Document.bro.js]() to keep long validation messages readable across three lines in existing and rebuilt lists.
+* Extends [test/BroPreview.test.js](), [test/Gmw.test.js]() and [test/BroValidationResult.test.js]() for XML opening, handler order and validation-cell lifecycle.
+
+## Document map actions and documentation
+
+* Changes [src/vcl-comps/Tabs$/Document.bro.js]() to return the map result through the shared `ol-document-added` navigation action and use the map icon in the document menu.
+* Updates [README.md](), [.md]() and [PROMPTS.md]() with BRO-link, validation and map-action behavior.
+
 # `2026/11/08` — Expands GLD formats and makes BRO previews directly navigable
 
 ## GLD XML and CSV documents

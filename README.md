@@ -1,5 +1,9 @@
 # veldapps-imbro
 
+## BRO-id als XML openen
+
+Alt/Option+klik op een BRO-id-link in de BRO-Weergave haalt het geregistreerde XML-document op en opent en onthult het in de Documenten-sectie. De geselecteerde documentboomnode bij het klikken blijft de ouder voor het geopende document. De gedeelde route werkt voor HTML- en SVG-links; de aangeklikte ID bepaalt het object, ook bij een GMW-verwijzing in een GMN-netwerk. Voor BHR wordt het huidige facet gebruikt om BHR-GT en BHR-P van elkaar te onderscheiden. Een mislukte aanvraag opent geen leeg document en toont een foutmelding.
+
 ## BRO CPT-documenten
 
 `veldapps-imbro/Tabs<Document.bro.cpt>` is het documentfacet voor
@@ -41,6 +45,8 @@ BRO-validatieservice aan de `validatie-*.json`-naam en de combinatie van
 `bro/validatieresultaat/1.0` en activeert het package-owned
 `veldapps-imbro/Tabs<Document.bro>`-facet. De generieke JSON-component kent
 hierdoor geen BRO-payloadvorm of naamconventie meer.
+
+In **Data → errors** gebruiken de scalaire foutmeldingen het gedeelde blocks-prototype `Column.message`: rijen van 69 px, standaardbreedte 720 px en 12px tekst. Het tekstvenster toont drie regels; langere meldingen scrollen verticaal binnen de cel met behoud van de volledige oorspronkelijke tekst. Deze opmaak geldt ook na doorklikken naar een nieuwe Alphaview-lijst; gewone metadatakolommen worden niet aangepast.
 
 ## BRO GLD full CSV
 

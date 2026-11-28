@@ -89,7 +89,55 @@ define(function() {
 		});
 		return object;
 	}
+	function openBroDocument(preview, evt) {
+		if(!evt || !evt.altKey) return false;
+		const target = evt.target;
+		const link = target && target.closest && target.closest(".bro-id-link");
+		if(!link) return false;
+		const href = link.getAttribute("href") || link.getAttribute("xlink:href") || "";
+		const match = /[?&]bro-id=([A-Z]{3}[0-9]{9,12})(?:[&#]|$)/i.exec(href);
+		if(!match) return false;
+		const broId = match[1].toUpperCase();
+		const root = preview.up && (preview.up("Tabs<Document>:root") || preview.up(":root")) || preview;
+		const result = root.vars(["parser-document-result"]) || {};
+		const type = String(result.type || "");
+		const paths = {
+			GMW: "/gm/gmw/v1/objects/",
+			GMN: "/gm/gmn/v1/objects/",
+			GLD: "/gm/gld/v1/objects/",
+			GAR: "/gm/gar/v1/objects/",
+			FRD: "/gm/frd/v1/objects/",
+			CPT: "/sr/cpt/v1/objects/",
+			SFR: "/sr/sfr/v2/objects/"
+		};
+		if(/^bro-bhr-gt(?:\/|$)/.test(type)) paths.BHR = "/sr/bhrgt/v2/objects/";
+		else if(/^bro-bhr(?:\/|$)/.test(type)) paths.BHR = "/sr/bhrp/v2/objects/";
+		const path = paths[broId.slice(0, 3)];
+		if(!path) return false;
+
+		evt.preventDefault && evt.preventDefault();
+		evt.stopPropagation && evt.stopPropagation();
+		const portal = root.up && root.up("Portal<>");
+		const tree = portal && portal.qs("#tree");
+		const parent = tree && tree.getSelection()[0];
+		const app = preview.app && preview.app();
+		return fetch.text("https://veldoffice.nl/broservices" + path + broId)
+			.then(text => O("/" + broId + ".xml", { text: text, parent: parent }))
+			.then(node => {
+				const reveal = app && app.qs("#reveal-document");
+				if(node && reveal) reveal.execute({ node: node });
+				return node;
+			}).catch(error => {
+				if(app) {
+					app.print("bro-document-open-failed", { broId: broId, error: error });
+					app.toast({ content: "BRO-document kon niet worden geopend: " + broId, ms: 6000 });
+				}
+				return null;
+			});
+	}
 	function open(preview, evt) {
+		const document = openBroDocument(preview, evt);
+		if(document) return document;
 		const node = refNode(evt && evt.target);
 		const ref = node && node.getAttribute("data-bro-ref");
 		const item = ref && preview && preview.vars &&

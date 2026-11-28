@@ -198,9 +198,9 @@ assert.match(gmwFacetSource,
 assert.match(gmwFacetSource,
 	/const parent = selectedTreeNode\(component\)/,
 	"het opgevraagde GMW-document moet onder de bij de klik geselecteerde boomnode openen");
-assert.ok(gmwFacetSource.indexOf("openRegisteredGmw(this, evt)") <
-	gmwFacetSource.indexOf("BroPreview.open(this, evt)"),
-	"de geregistreerde GMW-link moet vóór de generieke BRO-previewklik worden afgehandeld");
+assert.ok(gmwFacetSource.indexOf("BroPreview.open(this, evt)") <
+	gmwFacetSource.indexOf("openRegisteredGmw(this, evt)"),
+	"de gedeelde BRO-Altklikroute krijgt voorrang op de bestaande GMW-headerklik");
 assert.match(gmwFacetSource, /result\.view\s*=\s*model\.view/,
 	"de GMW-facet moet de Data-tab op de GMW-modelweergave zetten");
 assert.match(gmwFacetSource, /reflect\s*&&\s*reflect\.execute\(\[model\.view\]\)/,
