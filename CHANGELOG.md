@@ -1,3 +1,37 @@
+# `2026/12/16` — Adds BHR-GT laboratory overviews and improves BRO source links
+
+Tagged BHR-GT laboratory overviews can be inspected and used to revise saved export selections. Nested validation results link back to their source.
+
+## BHR-GT laboratory workflows
+
+* Adds [src/BhrGtLabData.js]() and exports it from [src/index.js]() for version-1 tagged overviews with source metadata and saved export candidates.
+* Adds [src/vcl-comps/Tabs$/Document.json.bhrgt-labdata.js]() with source links, ordered tabs, status pills and related determination messages. Derives **Meldingen** from non-green findings and unresolved intervals while preserving available reasons and original source rows.
+* Adds saved export selection and reselection, including retained interval candidates, compatibility with legacy dump keys and the option to supplement the BRO tabs.
+* Fixes [src/BhrGt.js]() for repeated description procedures and extends [src/js/nameOf/methods.js]() with readable depth, soil and water-content labels.
+
+## Validation and regression coverage
+
+* Changes [src/vcl-comps/Tabs$/Document.bro.js]() to resolve source links for nested validation results through the original document node and form.
+* Adds [test/BhrGtLabData.test.js]() for tagged recognition, projections, source identity and export selections. Extends [test/BhrGt.test.js]() and [test/BroValidationResult.test.js]() for repeated procedures and nested navigation.
+* Documents the lab-data and source-link contracts in [README.md](), [.md]() and [PROMPTS.md](). The preceding GMW entry covers the zoom regression [test/GmwZoom.test.js]().
+
+# `2026/12/04` — Adds GMW profile zoom controls
+
+GMW profile previews now support pointer-centered zoom and document-specific view state while retaining the existing scroll and source links.
+
+## GMW preview interaction
+
+* Adds Shift/Ctrl-wheel zoom around the pointer in [src/vcl-comps/Tabs$/Document.bro.gmw.js]() with normalized wheel delta and bounded scale.
+* Adds fit, 25%, 50%, 100%, 125% and 150% choices to the GMW Options menu and Option+Command+1–5 shortcuts for the percentage presets.
+* Keeps the GMW heading and legend outside the zoomed SVG and preserves per-document zoom and scroll position across preview rerenders.
+* Recomputes fit on viewport resize and removes wheel listeners and the resize observer when a preview is replaced or destroyed.
+* Tightens only the GMW preset button typography so longer percentage labels remain readable.
+
+## Documentation and regression coverage
+
+* Updates [README.md](), [.md]() and [PROMPTS.md]() with the GMW zoom contract and its verification limits.
+* Adds [test/GmwZoom.test.js]() for wheel anchoring, presets, hotkeys, fit, resizing and lifecycle; updates [test/Refresh.test.js]() for zoom attachment and [package.json]() to run the new suite.
+
 # `2026/11/28` — Opens BRO documents from previews and improves map navigation
 
 BRO identifiers in previews can open their registered XML, while validation tables and document map actions use the shared inspection and navigation behavior.

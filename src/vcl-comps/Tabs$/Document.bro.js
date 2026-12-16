@@ -617,8 +617,9 @@ function broValidationErrorHtml(error) {
 	return link + "\n" + escape(text);
 }
 function openBroValidationSource(root, line, column) {
-	const sourceNode = root.vars(["bro.validation.sourceNode"]);
-	const sourceForm = root.vars(["bro.validation.sourceForm"]) ||
+	const embedded = root.vars(["document.validationSource"]);
+	const sourceNode = embedded && embedded.node || root.vars(["bro.validation.sourceNode"]);
+	const sourceForm = embedded && embedded.form || root.vars(["bro.validation.sourceForm"]) ||
 		sourceNode && sourceNode.getForm && sourceNode.getForm();
 	if(!sourceForm) return false;
 
@@ -953,6 +954,8 @@ function activateBroFacet(action) {
 			return validateBroXml(this, evt);
 		}
 	}],
+	["#toggle-document-follow-source-option", { classes: "document-options-choice" }],
+	["#toggle-document-console-option", { classes: "document-options-choice" }],
 	[("#document-actions"), [
 		["vcl/ui/Button", { action: "show-on-map", classes: "map" }]
 	]],

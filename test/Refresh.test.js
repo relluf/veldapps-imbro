@@ -78,6 +78,7 @@ async function main() {
 			const names = ["rootFor", "is" + name + "Result", renderName, scheduleName];
 			if(source.includes("function apply" + name + "View(")) names.push("apply" + name + "View");
 			if(refreshName !== renderName) names.push(refreshName);
+			if(facet === "gmw") names.push("attachGmwProfileZoom");
 			if(facet === "gld") names.push("measurementDate", "chartRows");
 			const api = new Function(name, "BroPreview", "syncGmwActions", "GLD_CHART_COLOR",
 				names.map(n => functionSource(source, n)).join("\n") +

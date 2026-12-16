@@ -3,6 +3,7 @@ define(function(require) {
 	return {
 		Bhr: require("./Bhr"),
 		BhrGt: require("./BhrGt"),
+		BhrGtLabData: require("./BhrGtLabData"),
 		BroPreview: require("./BroPreview"),
 		BroValidationResult: require("./BroValidationResult"),
 		codes: require("./codes"),

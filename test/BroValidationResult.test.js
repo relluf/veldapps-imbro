@@ -184,6 +184,22 @@ assert.match(facetSource,
 
 console.log("BRO validation-result checks: OK");
 
+{
+    const start = facetSource.indexOf("function openBroValidationSource(");
+    const end = facetSource.indexOf("function installBroValidationSourceLinks(", start);
+    const open = new Function("window", facetSource.slice(start, end) +
+        "return openBroValidationSource;")({ setTimeout(callback) { callback(); } });
+    const calls = [];
+    const editor = { gotoLine(...args) { calls.push(args); }, focus() {} };
+    const form = { qs(selector) { return selector === "#ace" ?
+        { show() {}, getEditor() { return editor; } } : null; } };
+    const node = { getTree() { return { setSelection(nodes) { calls.push(nodes); } }; } };
+    const root = { vars(key) { return key[0] === "document.validationSource" ? { node, form } : null; } };
+    assert.strictEqual(open(root, 12, 3), true);
+    assert.deepStrictEqual(calls, [[node], [12, 2, true]],
+        "an embedded validation link opens its own original BRO source");
+}
+
 
 (async () => {
     const applied = [];

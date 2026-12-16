@@ -436,7 +436,7 @@ define(function() {
 			metadata: [
 				{ label: "ID", value: broId },
 				{ label: "Kwaliteitsregime", value: textOf(descendants(xml, "qualityRegime")[0]) },
-				{ label: "Beschrijfprocedure", value: descendants(xml, "descriptionProcedure").map(textOf).filter(Boolean).join(", ") },
+				{ label: "Beschrijfprocedure", value: descendants(xml, "descriptionProcedure").map(value => textOf(value)).filter(Boolean).join(", ") },
 				{ label: "Aangeleverde locatie", value: location },
 				{ label: "Verticale positie", value: join([
 					offset ? offset + " m" : "",

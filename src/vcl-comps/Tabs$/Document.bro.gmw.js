@@ -4,6 +4,7 @@ const Gmw = require("veldapps-imbro/Gmw");
 const BroPreview = require("veldapps-imbro/BroPreview");
 const Xml = require("veldapps-xml/index");
 
+const GMW_ZOOM_PRESETS = [0.25, 0.5, 1, 1.25, 1.5];
 const GMW_BRO_OBJECT_URL = "https://veldoffice.nl/broservices/gm/gmw/v1/objects/";
 
 function rootFor(component) {
@@ -103,6 +104,97 @@ function applyGmwView(root, model) {
 	root.vars("document.bro.gmw.reflectReady", Promise.resolve(reflected));
 	return model;
 }
+function syncGmwZoomOptions(root) {
+	const state = root.vars("document.bro.gmw.zoom") || { scale: 1 };
+	["fit"].concat(GMW_ZOOM_PRESETS).forEach(choice => {
+		const button = root.qs("#gmw-zoom-" + choice);
+		button && button.setSelected(choice === "fit" ? state.fit === true :
+			!state.fit && Math.abs(state.scale - choice) < 0.00001);
+	});
+}
+function attachGmwProfileZoom(root, node) {
+	const viewport = node.querySelector && node.querySelector(".gmw-preview-scroll");
+	const svg = viewport && viewport.querySelector && viewport.querySelector("svg.gmw-profile");
+	if(!svg) return;
+	const width = Number(svg.getAttribute("width"));
+	const height = Number(svg.getAttribute("height"));
+	if(!(width > 0 && height > 0)) return;
+	const state = root.vars("document.bro.gmw.zoom") || { scale: 1, fit: false };
+	root.vars("document.bro.gmw.zoom", state);
+	let scale = 1;
+	const zoomAt = (next, point) => {
+		next = Math.max(0.1, Math.min(5, next));
+		const rect = svg.getBoundingClientRect();
+		const x = (point.x - rect.left) / scale;
+		const y = (point.y - rect.top) / scale;
+		svg.style.width = width * next + "px";
+		svg.style.height = height * next + "px";
+		viewport.scrollLeft += x * (next - scale);
+		viewport.scrollTop += y * (next - scale);
+		scale = state.scale = next;
+		syncGmwZoomOptions(root);
+	};
+	const center = () => {
+		const rect = viewport.getBoundingClientRect();
+		return { x: rect.left + viewport.clientWidth / 2,
+			y: rect.top + viewport.clientHeight / 2 };
+	};
+	const set = choice => {
+		state.fit = choice === "fit";
+		if(state.fit && (!viewport.clientWidth || !viewport.clientHeight)) return;
+		const next = state.fit ? Math.min((viewport.clientWidth - 34) / width,
+			(viewport.clientHeight - 26) / height) : Number(choice);
+		zoomAt(next, center());
+		if(state.fit) viewport.scrollLeft = viewport.scrollTop = 0;
+	};
+	const onWheel = evt => {
+		if(evt.defaultPrevented || !(evt.shiftKey || evt.ctrlKey)) return;
+		const multiplier = evt.deltaMode === 1 ? 16 :
+			(evt.deltaMode === 2 ? viewport.clientHeight : 1);
+		const amount = (evt.deltaY || evt.deltaX) * multiplier;
+		if(!amount) return;
+		evt.preventDefault();
+		state.fit = false;
+		zoomAt(scale * Math.exp(-amount * 0.0024), { x: evt.clientX, y: evt.clientY });
+	};
+	viewport.addEventListener("wheel", onWheel, { passive: false });
+	const view = node.ownerDocument && node.ownerDocument.defaultView;
+	const observer = view && view.ResizeObserver ? new view.ResizeObserver(() => {
+		if(state.fit) set("fit");
+	}) : null;
+	observer && observer.observe(viewport);
+	node._gmwProfileZoom = {
+		set: set,
+		destroy() {
+			state.scrollLeft = viewport.scrollLeft;
+			state.scrollTop = viewport.scrollTop;
+			viewport.removeEventListener("wheel", onWheel);
+			observer && observer.disconnect();
+			delete node._gmwProfileZoom;
+		}
+	};
+	set(state.fit ? "fit" : state.scale);
+	if(!state.fit) {
+		viewport.scrollLeft = state.scrollLeft || 0;
+		viewport.scrollTop = state.scrollTop || 0;
+	}
+}
+function setGmwZoom(root, choice) {
+	const preview = root.qs("#preview");
+	const node = preview && preview.getNode && preview.getNode();
+	const zoom = node && node._gmwProfileZoom;
+	if(!zoom) return false;
+	zoom.set(choice);
+	return true;
+}
+function setGmwZoomFromHotkey(root, evt) {
+	const tab = root && root.qs("#tab-preview");
+	const choice = evt && GMW_ZOOM_PRESETS[evt.keyCode - 49];
+	if(!root || !root.isShowing() || !tab || !tab.isVisible() || !tab.isSelected() ||
+		!choice || !setGmwZoom(root, choice)) return false;
+	evt.preventDefault();
+	return true;
+}
 function renderGmwPreview(root) {
 	const result = root.vars("parser-document-result") || {};
 	if(!isGmwResult(result)) return null;
@@ -116,10 +208,14 @@ function renderGmwPreview(root) {
 	applyGmwView(root, model);
 	syncGmwActions(root, model);
 	preview && preview.vars("bro.preview.instances", registry.items);
-	if(node) node.innerHTML = Gmw.render(model, {
-		instanceAttrs: (instance, label, meta) =>
-			BroPreview.instanceAttrs(registry, instance, label, meta)
-	});
+	if(node) {
+		node._gmwProfileZoom && node._gmwProfileZoom.destroy();
+		node.innerHTML = Gmw.render(model, {
+			instanceAttrs: (instance, label, meta) =>
+				BroPreview.instanceAttrs(registry, instance, label, meta)
+		});
+		attachGmwProfileZoom(root, node);
+	}
 	return Promise.resolve(root.vars("document.bro.gmw.reflectReady")).then(() => model);
 }
 function scheduleGmwPreview(root, delay) {
@@ -181,6 +277,41 @@ function activateGmwFacet(action) {
 			return compareWithBro(this);
 		}
 	}],
+	["vcl/Action", ("gmw-zoom-hotkeys"), {
+		hotkey: GMW_ZOOM_PRESETS.map((scale, index) => "Alt+Cmd+" + (49 + index)),
+		hotkeyPreventsDefault: false,
+		on(evt) { return setGmwZoomFromHotkey(rootFor(this), evt); }
+	}],
+	[("#popup-document-options"), {
+		classes: "gmw-zoom-menu",
+		css: {
+			"&.gmw-zoom-menu": {
+				"": "min-width:360px;",
+				".gmw-zoom-label": "display:block;padding:8px 8px 2px;font-size:12px;font-weight:600;color:#475569;",
+				".{Button}.gmw-zoom-option": "box-sizing:border-box;display:inline-block;width:16.6667%;margin:2px 0 0;padding:6px 4px;font-size:11px;line-height:16px;white-space:nowrap;text-align:center;border-width:1px;",
+				".gmw-zoom-option.selected.selected:not(:hover)": "background-color:rgba(56,121,217,0.18);border-color:transparent;box-shadow:inset 3px 0 rgb(56,121,217);color:inherit;font-weight:600;",
+				".gmw-zoom-option:focus-visible": "outline:2px solid rgb(56,121,217);outline-offset:1px;"
+			}
+		},
+		onPopup() {
+			this.inherited(arguments);
+			syncGmwZoomOptions(rootFor(this));
+		}
+	}, [
+		["vcl/ui/Element", { classes: "gmw-zoom-label", content: "Zoom" }]
+	].concat(["fit"].concat(GMW_ZOOM_PRESETS).map((choice, index) =>
+		["vcl/ui/Button", ("gmw-zoom-" + choice), {
+			content: choice === "fit" ? "•" : Math.round(choice * 100) + "%",
+			classes: "gmw-zoom-option",
+			attributes: {
+				title: choice === "fit" ? "Volledig profiel passend in beeld" :
+					"Zoom " + Math.round(choice * 100) + "% (Option+Command+" + index + ")",
+				"aria-label": choice === "fit" ? "Volledig profiel passend in beeld" :
+					"Zoom " + Math.round(choice * 100) + "%"
+			},
+			onTap() { return setGmwZoom(rootFor(this), choice); }
+		}]
+	))],
 	[("#popup-document-actions"), [
 		["vcl/ui/Button", { action: "compare-gmw-with-bro" }]
 	]],
@@ -236,6 +367,11 @@ function activateGmwFacet(action) {
 		},
 		onClick(evt) {
 			return BroPreview.open(this, evt) || openRegisteredGmw(this, evt) || this.inherited(arguments);
+		},
+		onDestroy() {
+			const node = this.getNode && this.getNode();
+			node && node._gmwProfileZoom && node._gmwProfileZoom.destroy();
+			return this.inherited(arguments);
 		},
 		onRender() {
 			if(this.isVisible && this.isVisible()) scheduleGmwPreview(rootFor(this), 25);

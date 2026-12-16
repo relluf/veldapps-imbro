@@ -1,4 +1,100 @@
 - [Update changelogs and release notes](codex://threads/01a1d5ee-452a-7ec0-a69a-0e4e6c9a6269)
+- [VA-20261202-2-BRO-XML-rendering](codex://threads/01a238af-dfdc-7043-a441-1c72be8ec300)
+- [VA-20261122-1-Koops-BRO-BHR-GT - bestandsmatrix](codex://threads/01a1f428-fe0c-7823-8c8e-2fd948f0813b)
+- [VA-20261122-1-Koops-BRO-BHR-GT - naamgeving labanalyses](codex://threads/01a27ba3-ef97-7892-ad54-1d87e9ca0ad1)
+
+## `2026/12/16` — BRO-labanalyses en releaseoverzicht
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) en [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) beschrijft [CHANGELOG.md]() de actuele packagewijzigingen en dient deze als basis voor het voorgestelde commitbericht. De controle voor deze documentatiestap omvat de bronverschillen, de ongetrackte bestanden en de nieuwe Markdown-wijzigingen.
+
+## `2026/12/16` — Meldingen, Bepalingen en de tabvolgorde
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) krijgt het getagde versie-1-overzicht de vaste zichtbare volgorde Documenten, Monsters, Bepalingen, Meldingen, Conflicten, Bronverschillen en Nog koppelen. De zes bronkeys blijven het invoercontract; BRO-dekking wordt alleen zichtbaar hernoemd en Meldingen wordt bij classificatie opnieuw afgeleid. Alle niet-groene bestaande statussen, inclusief Geen bron en uitsluiting, plus overblijvende intervalmeldingen behouden context, selectie en de exacte beschikbare Reden. Zonder opgeslagen uitleg verschijnt een expliciete neutrale toelichting. Ontbrekende broncellen worden niet als nieuwe fouten bedacht. Een bepalingsnaam opent alle gerelateerde meldingen in de bestaande Hover; aantallen zijn geen exacte statusfilters, want de dekking betrekt ook intervalmetadata.
+
+BhrGtLabData.test.js en BHRGT.Handler.test.cjs slagen; de tweede draait ook de producer-/servercontracttests. De regressie controleert NL/EN, dubbele monsternummers met andere intervallen, volgorde, niet-groene en groene statussen, bronbehoud, herberekening van eventuele oude Meldingen, directe statuspillen en de echte facet-rendercallback. Syntax en de eigen whitespacecontrole slagen. Het echte MB09-bestand geeft 23 rijen en 260 meldingen: 43 Aanvullen (inclusief 23 intervalmeldingen), 55 gevonden/afleidbare adaptermeldingen en 162 Geen bron. Bronbestand en selectie blijven ongewijzigd. De algemene git diff --check meldt bestaande trailing whitespace in src/js/nameOf/methods.js. De twee screenshots zijn eenmaal SHA-256-geverifieerd gearchiveerd en geregistreerd. Browseracceptatie van deze UI is niet uitgevoerd; geen build, commit, push of uitrol.
+
+## `2026/12/15` — Naamgeving van het labanalysedocument
+
+De selectiebewerking bewaart de actuele voorbereide set in export.labanalyses en de herselecteerbare proefbron in selectionSourceLabanalyses. Oude dump-/selectionSourceDump-velden en de eerdere formaatcode worden op de bewerkingskopie genormaliseerd; bestaande canonieke velden gaan voor en oude velden worden niet opnieuw opgeslagen. BhrGtLabData slaagt, inclusief oude opgeslagen invoer, deselectie/herselectie, bronbehoud en de reguliere facet/source-mutatie. Node-syntaxcontrole en whitespacecontrole van deze wijziging slagen. De globale git diff --check meldt uitsluitend bestaande trailing whitespace in het ongerelateerde src/js/nameOf/methods.js. Ralph heeft expliciet bevestigd dat hij de serveruitrol zelf uitvoert; deze taak rolt niets uit. Eerdere lokale wijzigingen zijn behouden. Geen build of publicatie. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+
+## `2026/12/13` — Exportselectie in opgeslagen overzichten en één intervalregel
+
+Het zelfstandige getagde overzicht krijgt dezelfde Acties-bediening als het levende scenario. De document-source-API schrijft de nieuwe exportselectie in de bewerkbare bron; classificatie en Data-reflectie volgen dezelfde mutatie. selectionCandidates bewaart herselecteerbare intervalgegevens en selectionSourceDump bewaart eventuele voorbereide proeven; de actuele dump wordt op de exacte gekozen intervallen gefilterd. Oudere bestanden kunnen de al opgeslagen selectie de- en herselecteren; onbekende intervaldata worden niet uit presentatietekst afgeleid. De intervalcel gebruikt een eigen bovenuitlijning met 2 px bovenruimte en een afgekapt volledig label in de tooltip. Gerichte facet/menu-/source-/heropenproeven slagen. De echte 15411-download geeft in een lokale geheugenkopie na expliciete deselectie van index 10 vijftien intervallen aan de echte serverparser; de oorspronkelijke zestien blijven op schijf intact. Chrome-layoutfixture met echte CSS: primaire regel begint op 5 px en eindigt op 20 px bij rijhoogtes 23/46/69 px. De nieuwe selectiebediening zelf is met een componentharness gecontroleerd; de open gebruikerspagina is niet herladen. Screenshot blijft privé bij het issue; publieke archivering niet uitgevoerd. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+## `2026/12/13` — Value op volle breedte in de Hover
+
+Een gewone klik op een BRO-bepalingscel opent de standaard AlphaView in de Hover. De Key-kolom volgt haar inhoud en Value gebruikt de resterende lijstbreedte. Een lange Reden breekt over meerdere regels af binnen de rij en blijft via de bestaande celhint toegankelijk. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+In Chrome besloeg Value bij MB-001 698 van 772 px en na versmallen 456 van 530 px. Key nam beide keren 74 px. De uitleg bij BRO!N37 was op beide breedtes volledig zichtbaar op twee regels. Een opnieuw geopende Hover met de korte status **Compleet** benutte dezelfde breedte. De geneste bronverwijzing en Option-klik naar de hoofdviewer werkten.
+
+## `2026/12/13` — Exportselectie via Acties
+
+In **Monsters** van het levende BRO-BHR-GT-overzicht staan **Selecteren**, **Deselecteren**, een scheiding, **Alles selecteren** en **Alles deselecteren** in het gewone Acties-menu. Gemarkeerde lijstregels wijzen naar de bijbehorende intervallen. Het scenario beheert de exportvinkjes. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+In Chrome werkten de vier acties volgens de getoonde scope en verdween het menu bij **Documenten**. De nieuwe volgorde van beide groepen is in het echte menu gecontroleerd. Een zelfstandig geopend JSON-overzicht toont de bewaarde selectie. Bewerken gebeurt vanuit het levende scenario met de oorspronkelijke bronbestanden.
+
+## `2026/12/13` — BRO-overzicht als exportbron
+
+De versie-1-tag kan de voorbereide exportgegevens, invoer en selectie meenemen naast de zes bestaande tabellen. De rapportage leest de selectie uit de gemarkeerde monsterrijen en gebruikt de verborgen exportsectie voor het payloadcontract. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+In Chrome opende het gedownloade MB-001-overzicht opnieuw met zestien rijen, één aangevinkt interval en zes tabellen. De gerichte facet- en BHR-GT-tests slagen.
+
+## `2026/12/13` — Reden bij Aanvullen en analysegegevens bij de analyse
+
+Bij het openen van een ouder getagd BRO-labanalysesoverzicht laat de Data-projectie **Rapportagedatum analyse** en **Analyseprocedure** weg uit de rijmeldingen. De oorspronkelijke JSON en de interval- en bepalingsmeldingen blijven intact. De opgeslagen Reden wordt met dezelfde details weergegeven. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+In Chrome zijn het oude MB-001-overzicht met de twee analysevelden in het opgeslagen bestand en de nieuwe download afzonderlijk heropend. In beide Data-weergaven bleven de intervalmeldingen zichtbaar en verschenen de analysevelden nergens in de rijmeldingen. De nieuwe detailweergave toonde beide opgeslagen redenen van monster 9.
+
+Op verzoek is de oranje **Aanvullen**-pil hersteld. De Hover opent de gewone AlphaView met de aangeklikte waarde in `sel`. Chrome controleerde de reden van `BRO!K37`, het doorklikken naar de bron, Enter, Alt-klik in Monsters en dubbelklik zonder aparte actie.
+
+## `2026/12/13` — Interval met tweede hoogtereferentie
+
+De cel toont het opgeslagen interval met echte regeleinden en houdt beide regels in de celhint. De gekozen hoogte bepaalt hoeveel regels direct zichtbaar zijn. Chrome controleerde 23, 46 en 69 px en heropende een gedownloade MB09-JSON met beide referenties. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+## `2026/12/13` — Geselecteerde opties in BRO-XML
+
+De geselecteerde **Weergave volgt editor** en **Console tonen** in het BRO-XML-menu **Opties** gebruiken dezelfde lichtblauwe achtergrond, linkeraccentstreep en donkere halfvette tekst als **Rijhoogte** in het JSON-overzicht. Het BRO-XML-facet koppelt alleen deze twee knoppen aan de gedeelde stijl. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+Chrome bevestigde op BHR-GT-XML 2.1 voor beide knoppen dezelfde achtergrondkleur, accentstreep, tekstkleur, lettergewicht en afronding als bij de actieve JSON-rijhoogte. Omschakelen naar uit gaf voor beide knoppen de gewone grijze stijl terug. De gerichte documentoptie-, rijhoogte- en BHR-GT-tests slagen.
+
+## `2026/12/13` — Getagde overzichten en BRO-tabs aanvullen
+
+Getagde oudere overzichten verbergen de lege BRO-templatevermeldingen zonder monster, interval of proefbron in de gegevensweergave. Een proef met bronbewijs blijft zichtbaar als het traject nog niet vastgesteld is. Het getagde facet toont **BRO-tabs aanvullen** in het bestaande Opties-menu en bewaart de toestand bij heropening. [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/)
+
+In Chrome bleven echte proefgegevens zichtbaar in het oudere getagde proefbestand. De optie werkte in beide standen in de levende scan en gaf in het losse overzicht een gerichte melding. De getagde JSON-versie en tabelvolgorde blijven bruikbaar.
+
+## `2026/12/12` — BHR-GT labdata als getagd documentfacet
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) herkent het facet uitsluitend het vaste formaatkenmerk met versie 1. Het projecteert zes tabellen en verzorgt statuspillen, Reden en de bronkoppeling. De compacte CSS-pillen zijn gecontroleerd in Chrome bij 23 en 69 px rijhoogte. De test voor getagd en generiek JSON, versiecontrole, gelijknamige bronnen en bestaande BRO-weergaven slaagt.
+
+Bij heropening normaliseert de dataprojectie `m-MV` tot `m-mv` in Interval. Een getagd proefbestand in Chrome toonde de gewenste Excel- en GDS-eenheden met behoud van `m NAP`. De exportclient gebruikt dezelfde formaatherkenning via een controle die de gegevens ongemoeid laat. De regressietest controleert de specifieke exportmelding.
+
+De facettitel luidt nu **BRO-BHR-GT labanalyses**. De gegevensweergave vertaalt de oude dekkingskolom naar **Gereed voor labanalyses** en behoudt het formaatkenmerk. De gerichte test toetst de compatibele heropening. De nieuwe facettitel is gecontroleerd in Chrome.
+
+- [VA-20261106-2-BoToVa-toetsing - Interface](codex://threads/01a1d2ef-bfcd-7970-8fb0-f4b0b7bbe2ca)
+
+## `2026/12/11` — BHR-GT-beschrijfprocedures zonder map-index als cycluslijst
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) zijn de gemelde CompleteReport- en StartReport-excepties teruggebracht tot `descriptionProcedure.map(textOf)`. Bij de tweede procedure met `codeSpace` ontving `textOf` index 1 als `seen` en faalde `seen.indexOf`. Alleen deze callback is vervangen door `value => textOf(value)`. De aanvullende test bewaakt één en twee procedureobjecten, de volgorde van hun metadatawaarden en hun aanwezigheid in de gerenderde weergave; zij reproduceerde de oorspronkelijke TypeError en slaagt na de correctie.
+
+Beide volledige aangeleverde XML-documenten zijn ongewijzigd met Python ElementTree gelezen en naar de door het model ondersteunde `#text`/`@_`-objectvorm omgezet; de oorspronkelijke modelbron reproduceerde voor beide exact de exceptie. De herstelde model-/renderroute toont beide ISO-procedures en levert CompleteReport met 6 banen/10 onderdelen en StartReport met 5 banen/9 onderdelen; geen `NaN`/`Infinity` in de SVG-uitvoer. `node test/BhrGt.test.js`, syntax en gerichte diffcontrole slagen. `npm test` passeert BHR-GT en de overige tests tot SAD, waar de bekende ontbrekende `detachSikbPreviewLazyLoading` de harness stopt. Geen live productherlaadproef, build of wijzigingen aan de bron-XML of referentierepositories. De [issuegeschiedenis](/Dropbox-veldapps/Issues/VA-20261202-2-BRO-XML-rendering/CHANGELOG.md) bevat beide oorspronkelijke prompts en het permanent gearchiveerde screenshot.
+
+## `2026/12/08` — Bronlinks voor geneste validatieresultaten
+
+Voor [VA-20261106-2-BoToVa-toetsing](/Dropbox-veldapps/Issues/:/) volgen BRO-resultaatlinks in de generieke Validatie-tab de oorspronkelijke documentnode en het bronformulier. De gerichte BRO-validatietest en syntaxcontrole slagen; geen live browserproef of build.
+
+## `2026/12/04` — Changelog en module-notitie voor GMW-zoom
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) beschrijft [CHANGELOG.md]() de huidige GMW-zoomdiff en de nieuwe [test/GmwZoom.test.js](). De bediening is opgenomen in Rapportage-303. `git diff --check` slaagt; voor deze release-documentatie zijn geen tests, build, commit of publicatie uitgevoerd. De live VCL-bediening blijft buiten deze controle.
+
+## `2026/12/02` — GMW-profiel zoomen met wiel, menu en toetsen
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) is de bestaande SIKB-Shift/Ctrl-wielinteractie toegepast op het GMW-SVG: muispositie als zoomanker, dezelfde exponentiële gevoeligheid en delta-eenheden. De lokale facetcontroller schaalt de SVG-afmetingen met behoud van native scroll en bronlinks; kop en legenda blijven vast. Eén menu-rij biedt passend maken en 25/50/100/125/150%, bereikbaar via Option+Command+1–5. Zoom en scroll blijven per document behouden bij opnieuw renderen; listeners en ResizeObserver worden opgeruimd. De SIKB-menukleuren blijven buiten deze opdracht.
+
+`test/GmwZoom.test.js` bewaakt wielanker, delta-eenheden, grenzen, menu- en toetscallbacks, actieve-tabcontrole, passend maken, resize, onafhankelijke documenten en opruiming. De gerichte zoom- en bestaande GMW-tests, bronsyntax en gerichte diffcontrole slagen. De geïsoleerde Chrome-proef met de echte renderer, facetcallbacks en CSS bevestigt het muisanker binnen 1px, presets, passend SVG inclusief metadata, vaste kop/legenda en her-renderlifecycle. De live VCL-productinterface en fysieke sneltoetsroutering zijn niet beproefd. `npm test` stopt vóór en na de wijziging op dezelfde ontbrekende `syncSikbPreviewSubtabs` in de SAD-harness; `Refresh.test.js` passeert GMW en stopt op de al bestaande ontbrekende `registerCptDocument`, ook bevestigd met de oorspronkelijke GMW-bron. Geen build uitgevoerd. De volledige bronopdrachten en permanent gearchiveerde referentiebeelden staan in het [issuechangelog](/Dropbox-veldapps/Issues/VA-20261202-2-BRO-XML-rendering/CHANGELOG.md).
+
+De visuele acceptatie van hetzelfde GMW-menu toont te krappe 100/125/150%-labels bij de geërfde knoptypografie. Op expliciet verzoek zijn uitsluitend de GMW-zoomknoppen verkleind naar 11px tekst, 16px regelhoogte en 4px horizontale padding, met `white-space:nowrap`. De geïsoleerde Chrome-layoutproef met de bron-CSS reproduceert krappe labels bij 14px geërfde tekst en meet na de reparatie alle labels binnen hun contentvak op rijbreedten van 300/360/420 px, inclusief vette selectie; minimaal 8,625 px ruimte resteert. `test/GmwZoom.test.js`, bronsyntax en de gerichte diffcontrole slagen. Alleen deze CSS-regel is functioneel gewijzigd; presets, zoomhandlers en SIKB-styling zijn gelijk gebleven. Het live uitgangsbeeld is permanent gearchiveerd en de oorspronkelijke vervolgvraag is toegevoegd aan hetzelfde [issuechangelog](/Dropbox-veldapps/Issues/VA-20261202-2-BRO-XML-rendering/CHANGELOG.md). De aangepaste live productweergave is nog niet opnieuw beoordeeld.
 
 ## `2026/11/28` — Changelog en module-notities voor BRO-documenten
 
@@ -36,8 +132,6 @@ Voor [VA-20261026-3-BXV-formats-profielen-facetten](/Dropbox-veldapps/Issues/VA-
 
 Voor [VA-20240222-1-BRO-RESTAPI-v2](/Dropbox-veldapps/Issues/VA-20240222-1-BRO-RESTAPI-v2/) verwijzen de betrokken documentatieafbeeldingen naar hun GitHub-archiefkopieën. De nieuwe uploads zijn op bereikbaarheid en identieke inhoud gecontroleerd; oudere archieflinks zijn op basis van issuegeschiedenis en waar beschikbaar een eerdere hash hersteld.
 
-# PROMPTS
-
 ## `2026/11/04` — CPT-weergave vergelijken met BRO
 
 Voor [VA-20261026-3-BXV-formats-profielen-facetten](/Dropbox-veldapps/Issues/VA-20261026-3-BXV-formats-profielen-facetten/:/) vraagt de gebruiker de CPT-rendering voor `CPT000000165039` aan de BRO-grafiek te toetsen en **Gecombineerd** naast **Enkelvoudig** aan te bieden. De grafiek sorteert alleen zijn projectie, combineert standaard `qc + fs` en `Rf + hellingsresultante` en bewaart losse banen als tweede stand. Lichte baanattributen en `fill="none"` staan rechtstreeks op de SVG-vormen, zodat de folderclone niet van interne CSS afhankelijk is. In vervolgwerk kwamen in hetzelfde openblijvende **Opties**-menu maaiveld/NAP, vaste/automatische schaal, curvekeuze en vergelijking met een ander geopend CPT-document erbij. De vergelijking gebruikt één diepte-as en dezelfde schaal per curve, naast elkaar of gestreept over elkaar; sluiten van het tweede document ruimt de keuze op. De aangeleverde geselecteerd-stijl is toegepast zonder draghandle. De gerichte CPT-test, syntax-, legacy-minificatie- en diffcontrole slagen; de eerdere gegevenscontrole omvatte alle 1.958 aangeleverde punten. De volledige suite werd eerder na de geslaagde CPT- en overige BRO-tests gestopt door een bestaande SAD-testfout; een live visuele hercontrole van juist dat document blijft open. De twee nieuwe referentiebeelden zijn lokaal in het issue bewaard, omdat automatische goedkeuringscontrole de externe archiefupload heeft afgewezen.
@@ -50,7 +144,6 @@ Voor [VA-20240222-1-BRO-RESTAPI-v2/](/Dropbox-veldapps/Issues/:/)[.md](/Dropbox-
 
 Op expliciet verzoek zonder afzonderlijk issue erven de betrokken documentfacetten de generieke formaatbasis rechtstreeks. Specifieke pakketinterne ouders blijven behouden. De gerichte basistest en volledige package-suite slagen; bron- en buildacceptatie staan nog open. Geen build, push of deploy.
 
-
 ## `2026/10/23` BRO-aansluiting op gedeelde editor-/previewbookmarks
 
 Voor [VA-20261023-4-SIKB-BRO-editor-previewbookmarks](/Dropbox-veldapps/Issues/VA-20261023-4-SIKB-BRO-editor-previewbookmarks/:/) **Weergave volgt editor** herbruikbaar maken voor BRO zonder SIKB-semantiek in de generieke laag. BRO levert zijn eigen resolver voor BRO-id's, `gml:id` en `xlink:href`; de renderer declareert bronidentiteiten op de bestaande interactieve HTML/SVG-elementen. De gedeelde documentlaag klimt van zo'n bookmark naar het expliciete previewfocusdoel. Ontbrekende identities geven geen selectie en hergebruiken geen oude focus. De volledige package-suite en contractcontroles slagen.
@@ -62,8 +155,6 @@ Vervolg voor hetzelfde issue: concrete BRO-facetten moeten behalve hun eigen act
 ## `2026/10/22` BRO-GLD CSV-profielen en slashfacets
 
 Voor [VA-20261021-2-VO-BRO-WS-in-de-grafiek/](/Dropbox-veldapps/Issues/:/)[.md](/Dropbox-veldapps/Issues/VA-20261021-2-VO-BRO-WS-in-de-grafiek/:) series-CSV-herkenning en grafiek toevoegen en de definitieve namen `bro-gld/full` en `bro-gld/series` doorvoeren. Het package bezit de herkenning, interpretatie en beide geneste facetbronnen; series hergebruikt de full-renderer. Volledige `npm test`, echte full/series-exports, VCL-resolutie en legacy minifier slagen. Geen live browseracceptatie uitgevoerd. Implementatie en bestanden: [.md](); volledige verzoekgeschiedenis: het issue-[CHANGELOG.md](/Dropbox-veldapps/Issues/VA-20261021-2-VO-BRO-WS-in-de-grafiek/CHANGELOG.md).
-
-
 
 ## `2026/10/21-0003` Gemengde documentmap niet als GLD-uitleesronde herkennen
 
@@ -133,7 +224,7 @@ De preview is nog steeds problematisch. Inspecteer daarom de actuele browser-DOM
 
 </details>
 
-## 2026/10/14-2254 — Document-root en parserresultaat herstellen
+## `2026/10/14-2254` — Document-root en parserresultaat herstellen
 
 Over de twee concrete fouten die je hebt gevonden:
 
@@ -142,6 +233,6 @@ Over de twee concrete fouten die je hebt gevonden:
 
 Fix het ajb
 
-## 2026/10/14-2232 — SAD/SIKB repareren
+## `2026/10/14-2232` — SAD/SIKB repareren
 
 Fix het ajb

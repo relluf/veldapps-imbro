@@ -110,6 +110,25 @@ const xml = {
 	}
 };
 
+// CompleteReport may contain both soil and rock description procedures.
+// Their codeSpace attributes keep them as objects in the XML parser output.
+const procedures = ["ISO14688d1v2019c2020", "ISO14689d1v2018"];
+for(const count of [1, 2]) {
+	const procedureXml = JSON.parse(JSON.stringify(xml));
+	procedureXml["isbhrgt:registrationRequest"]["isbhrgt:sourceDocument"]
+		["isbhrgt:BHR_GT_CompleteReport_V1"]["isbhrgt:boreholeSampleDescription"]
+		["bhrgtcom:descriptionProcedure"] = procedures.slice(0, count).map(value => ({
+			"@_codeSpace": "urn:bro:bhrgt:DescriptionProcedure",
+			"#text": value
+		}));
+	const procedureModel = BhrGt.model({ type: "bro-bhr-gt/2.1", xml: procedureXml });
+	assert.strictEqual(procedureModel.metadata.find(item =>
+		item.label === "Beschrijfprocedure").value, procedures.slice(0, count).join(", "),
+		"alle beschrijfprocedures met attributen moeten in volgorde worden weergegeven");
+	const procedureHtml = BhrGt.render(procedureModel);
+	procedures.slice(0, count).forEach(value => assert.ok(procedureHtml.includes(value)));
+}
+
 const model = BhrGt.model({ type: "bro-bhr-gt/2.1", version: "2.1", xml: xml });
 const layers = model.tracks.find(track => track.key === "layers-0");
 
