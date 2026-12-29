@@ -232,6 +232,45 @@ assert(!intervalClasses.has("bhrgt-interval-cell"), "a reused cell drops interva
 const selectionUi = new Function(facet.slice(facet.indexOf("const selectionActions"), facet.indexOf("async function setSavedExportSelection")) +
     "return {syncSelectionMenu,changeExportSelection};")();
 const editableResult = { root: editable }; LabData.classify(editableResult);
+// Projection changes presentation order only; the saved JSON retains its keys.
+const layoutInput = JSON.parse(beforeSelection);
+layoutInput.Monsters[0].Bronnen = ["basis.xlsm"];
+layoutInput.Monsters[0].Aanvullen = [];
+const layout = { root: layoutInput }; LabData.classify(layout);
+const keys = Object.keys(layout.view.Monsters[0]);
+assert.equal(keys[0], "Geselecteerd");
+assert.equal(keys.at(-2), "Bronnen");
+assert.notEqual(Object.keys(layoutInput.Monsters[0])[0], "Geselecteerd");
+assert.equal(layout.labData.specimenIndices.get(layout.view.Monsters[0]), 0);
+
+const renderSelection = new Function("LabData", "specimenList", facet.slice(facet.indexOf("const selectionCells"), facet.indexOf("function activateLabData")) +
+    "return renderSpecimenSelection;")(LabData, () => null);
+let caption = "Geselecteerd", changed;
+const checkboxColumn = { getContent: () => caption, setContent: value => { caption = value; } };
+const checkboxSource = { getObject: index => layout.view.Monsters[index], vars: () => ({ getColumnByAttribute: () => checkboxColumn }) };
+const checkboxRoot = { vars: () => async (indices, selected) => { changed = { indices: Array.from(indices), selected }; },
+    app: () => ({ print() {}, toast() {} }) };
+const checkboxCell = {};
+assert(renderSelection(checkboxRoot, checkboxCell, "Ja", "Geselecteerd", checkboxSource, 0, layout));
+assert.equal(caption, "&nbsp;&nbsp;&nbsp;");
+assert.match(checkboxCell.innerHTML, /type="checkbox".*checked/);
+assert.match(checkboxCell.innerHTML, /class="bhrgt-selection-checkbox"/);
+assert.match(LabData.css[".bhrgt-selection-checkbox"], /top:-2px/);
+const changedInput = { checked: false, disabled: false };
+checkboxCell.onchange({ target: changedInput, stopPropagation() {} }).then(() => {
+    assert.deepEqual(changed, { indices: [0], selected: false });
+}).catch(error => { console.error(error); process.exitCode = 1; });
+renderSelection(checkboxRoot, checkboxCell, "15411", "Projectcode", checkboxSource, 0, layout);
+assert.equal(checkboxCell.onchange, null, "a recycled cell drops its checkbox handler");
+const unavailable = JSON.parse(beforeSelection);
+unavailable.$bhrgtOverview.export.selectionCandidates = [];
+unavailable.$bhrgtOverview.export.selection = [];
+unavailable.Monsters[2].Geselecteerd = "Nee";
+const unavailableResult = { root: unavailable }; LabData.classify(unavailableResult);
+const unavailableSource = { getObject: index => unavailableResult.view.Monsters[index], vars: () => ({ getColumnByAttribute: () => checkboxColumn }) };
+renderSelection(checkboxRoot, checkboxCell, "Nee", "Geselecteerd", unavailableSource, 2, unavailableResult);
+assert.match(checkboxCell.innerHTML, /disabled/);
+
 const markedRow = editableResult.view.Monsters[1];
 const menuControls = Object.fromEntries(["document-actions-menu", "bhrgt-select", "bhrgt-deselect", "bhrgt-selectAll", "bhrgt-deselectAll"].map(name =>
     ["#" + name, { setVisible(value) { this.visible = value; }, setEnabled(value) { this.enabled = value; } }]));
@@ -297,6 +336,18 @@ for(const labels of [LabData.labels.nl, LabData.labels.en]) {
     assert.deepEqual(Array.from(messages[0][labels.sources]), ["basis.xlsm"]);
     assert.equal(messages[0].Interval, "1.8–1.85 m-mv");
     assert.equal(messages[0][labels.selection], labels.yes);
+    const messageCell = { style: {} };
+    let openedDetail;
+    const messageSource = { getObject: index => messages[index] };
+    assert(LabData.renderOverviewCell(messageCell, messages[0][labels.status], labels.status, messageSource, 0, null, null, detail => { openedDetail = detail; }));
+    assert.match(messageCell.innerHTML, /<button type="button"/);
+    messageCell.onclick({ target: {}, detail: 1, stopPropagation() {} });
+    assert.equal(openedDetail[labels.reason], "BRO!K28 bevat 0 g/cm³.");
+    assert.equal(openedDetail[labels.sources][0][labels.name], "basis.xlsm");
+    assert.strictEqual(openedDetail, parsed.view[labels.specimens][0][labels.mass]);
+    LabData.renderOverviewCell(messageCell, messages[0][labels.status], labels.status);
+    assert.equal(messageCell.onclick, null);
+
     assert(messages.some(row => row.Interval === "2.8–2.85 m-mv" && row[labels.selection] === labels.no));
     assert.equal(messages.find(row => row[labels.quantity] === labels.interval)[labels.reason], "Bevestig diepte");
     assert.equal(messages.filter(row => row[labels.quantity] === labels.solids).length, 2);
@@ -308,7 +359,11 @@ assert.equal(legacyResult.view.Meldingen.filter(row => row.Bepaling === "Interva
     "empty BRO template rows do not generate messages and analysis metadata stays in the export form");
 
 const messageStatusCell = { style: {} };
-assert.equal(LabData.renderOverviewCell(messageStatusCell, "Aanvullen", "Status"), true);
+const pillWidth = LabData.renderOverviewCell(messageStatusCell, "Aanvullen", "Status");
+assert.equal(pillWidth.autoWidthClass, "bhrgt-pill-column");
+assert.equal(pillWidth.autoWidthText, "Aanvullen");
+assert.match(LabData.css[".bhrgt-pill-column .autowidth"], /font-weight:600/);
+assert.match(LabData.css[".bhrgt-pill-column .autowidth"], /padding-left:12px;padding-right:12px/);
 assert.match(messageStatusCell.innerHTML, /bhrgt-status-pill--missing/);
 const messageReasonCell = {};
 LabData.renderOverviewCell(messageReasonCell, "Bron <3> & controle", "Reden");
@@ -321,15 +376,15 @@ LabData.renderOverviewCell(quantityCell, "Kalk", "Bepaling", null, null, null, q
 quantityCell.onclick({ target: {}, detail: 1, stopPropagation() { stopped++; } });
 assert.equal(clickedQuantity, "Kalk");
 assert.equal(stopped, 1);
-assert.equal(quantityCell.title, LabData.labels.nl.messagesForQuantity);
+assert.equal(quantityCell.title, LabData.labels.nl.determinationsForQuantity);
 LabData.renderOverviewCell(quantityCell, "Kalk", "Bepaling");
 assert.equal(quantityCell.onclick, null, "a recycled cell does not retain a determination link on other tables");
 console.log("BHR-GT non-green messages, source preservation, bilingual tab order and determination links passed");
 
-// A click in Bepalingen uses the current document projection and opens only its related messages.
-const activateLabData = new Function("LabData", "determinationHover", "selectionActions", "bindSelectionMenu", "setSavedExportSelection",
+// A click in Bepalingen uses the current document projection and includes complete determinations.
+const activateLabData = new Function("LabData", "determinationHover", "selectionActions", "bindSelectionMenu", "setSavedExportSelection", "renderSpecimenSelection",
     facet.slice(facet.indexOf("function activateLabData"), facet.indexOf("async function toggleSupplement")) + "return activateLabData;"
-)(LabData, () => { throw new Error("the existing details opener should be reused"); }, [], () => {}, () => {});
+)(LabData, () => { throw new Error("the existing details opener should be reused"); }, [], () => {}, () => {}, () => false);
 let openedMessages, renderer;
 const facetVars = new Map([
     ["parser-document-result", legacyResult],
@@ -351,10 +406,59 @@ const coverageRow = legacyResult.view.Bepalingen[0];
 const coverageCell = {};
 renderer(coverageCell, coverageRow.Bepaling, "Bepaling", { getObject: () => coverageRow }, 0);
 coverageCell.onclick({ target: {}, detail: 1, stopPropagation() {} });
-assert(openedMessages.length > 0);
 assert(openedMessages.every(row => row.Bepaling === coverageRow.Bepaling));
-assert.equal(JSON.stringify(openedMessages), JSON.stringify(legacyResult.view.Meldingen.filter(row => row.Bepaling === coverageRow.Bepaling)));
+assert.equal(JSON.stringify(openedMessages), JSON.stringify(LabData.determinationsFor(legacyResult, coverageRow.Bepaling)));
+assert.equal(openedMessages.length, 0, "a type without sources opens an empty collection");
 const anotherCell = {};
-assert.equal(renderer(anotherCell, openedMessages[0].Bepaling, "Bepaling", { getObject: () => openedMessages[0] }, 0), false);
+const messageRow = legacyResult.view.Meldingen[0];
+assert.equal(renderer(anotherCell, messageRow.Bepaling, "Bepaling", { getObject: () => messageRow }, 0), false);
 assert.equal(anotherCell.onclick, undefined, "message rows do not acquire coverage drilldown links");
-console.log("BHR-GT determination-to-message drilldown through the document facet passed");
+for(const labels of Object.values(LabData.labels)) {
+    const specimens = Array.from({ length: 16 }, (_, index) => ({
+        [labels.projectCode]: "15411", [labels.borehole]: "MB-001", [labels.sample]: String(index + 1),
+        Interval: index + "–" + (index + 0.05) + " m-mv", [labels.selection]: labels.yes,
+        ...Object.fromEntries([labels.mass, labels.water].map(quantity => [quantity, {
+            [labels.status]: index === 10 ? labels.missing : labels.determinationComplete,
+            [labels.reason]: index === 10 ? "BRO!K37 / BRO!N37: nulwaarde" : "",
+            [labels.sources]: [{ [labels.name]: "MB-001 VG+WG.xlsm", [labels.value]: { value: index === 10 ? 0 : 1 } }]
+        }]))
+    }));
+    const coverage = [labels.mass, labels.water].map(quantity => ({ [labels.quantity]: quantity, [labels.withSource]: 16 }));
+    const projection = { labData: { labels }, view: { [labels.specimens]: specimens, [labels.coverageTitle]: coverage } };
+    const before = JSON.stringify(projection);
+    for(const quantity of [labels.mass, labels.water]) {
+        const determinations = LabData.determinationsFor(projection, quantity);
+        assert.equal(determinations.length, 16);
+        assert.equal(determinations.filter(row => row[labels.status] === labels.determinationComplete).length, 15);
+        assert.equal(determinations[10][labels.sources], specimens[10][quantity][labels.sources], "retain the actual source values");
+        assert.equal(determinations[10][labels.reason], "BRO!K37 / BRO!N37: nulwaarde");
+        facetVars.set("parser-document-result", projection);
+        const summary = coverage.find(row => row[labels.quantity] === quantity), cell = {};
+        renderer(cell, quantity, labels.quantity, { getObject: () => summary }, 0);
+        cell.onclick({ target: {}, detail: 1, stopPropagation() {} });
+        assert.equal(JSON.stringify(openedMessages), JSON.stringify(determinations), "the real facet callback opens the complete collection");
+    }
+    assert.equal(JSON.stringify(projection), before);
+    projection.view[labels.specimens] = specimens.slice(10, 11);
+    assert.equal(LabData.determinationsFor(projection, labels.mass).length, 1, "respect the explicit specimen projection");
+    projection.view[labels.specimens] = [];
+    assert.equal(LabData.determinationsFor(projection, labels.mass).length, 0);
+    assert.equal(LabData.determinationsFor(projection, "unknown").length, 0);
+}
+const determinationHover = new Function("LabData", "B",
+    facet.slice(facet.indexOf("function determinationHover"), facet.indexOf("const selectionActions")) + "return determinationHover;"
+);
+(async () => {
+    let options;
+    const hover = { once() {}, on() {}, destroy() {} };
+    const open = determinationHover(LabData, { i: async definition => { options = definition[1]; return hover; } })({
+        once() {}, vars: () => ({ labData: { labels: LabData.labels.nl } }), app: () => ({ print(error) { throw error; } })
+    });
+    for(const value of [[], [{ Status: "Compleet" }], [{ Status: "Compleet" }, { Status: "Aanvullen" }], { Status: "Aanvullen" }]) {
+        await open(value);
+        const selection = options.vars.vars.sel;
+        assert.equal(selection.length, 1);
+        assert.equal(selection[selection.length - 1], value, "AlphaView reflects the entire array as its last selected value");
+    }
+    console.log("BHR-GT complete determination collections and standard AlphaView array selection passed");
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -22,6 +22,7 @@ function loadAmd(file) {
 
 const root = path.resolve(__dirname, "..");
 const Gmw = loadAmd(path.join(root, "src/Gmw.js"));
+const BroPreview = loadAmd(path.join(root, "src/BroPreview.js"));
 const broFacetSource = fs.readFileSync(path.join(root,
 	"src/vcl-comps/Tabs$/Document.bro.js"), "utf8");
 const gmwFacetSource = fs.readFileSync(path.join(root,
@@ -121,6 +122,21 @@ const dispatchResult = {
 	}
 };
 const dispatch = Gmw.model(dispatchResult);
+
+const fallbackWell = {
+	groundLevelPosition: "7.55",
+	deliveredVerticalPosition: { "g:groundLevelPosition": { "@_xsi:nil": "true" } },
+	nitgCode: "B33C0001",
+	monitoringTube: { tubeNumber: "1" }
+};
+const fallbackGmw = Gmw.model({type: "bro-gmw/1.1", xml: {GMW_PO: fallbackWell}});
+const fallbackRegistry = BroPreview.createRegistry(fallbackGmw.xml);
+const fallbackSvg = Gmw.render(fallbackGmw, {
+	instanceAttrs: (source, label, meta) => BroPreview.instanceAttrs(fallbackRegistry, source, label, meta)
+});
+assert.strictEqual(fallbackGmw.groundLevel, 7.55);
+assert.match(fallbackSvg, /<g class='ground-marker'[^>]*data-source-id='bro-xml\/GMW_PO:0\/groundLevelPosition:0'/);
+assert.match(fallbackSvg, /<g class='metadata-row'[^>]*data-source-id='bro-xml\/GMW_PO:0\/nitgCode:0'[^>]*aria-label='Open Putcode'/);
 
 const comparableLocalResult = {
 	type: "bro-gmw/1.1",

@@ -14,7 +14,7 @@ function loadAmd(file) {
 		String: String,
 		console: console,
 		define(factory) {
-			exported = factory();
+			exported = factory(name => loadAmd(path.resolve(path.dirname(file), name + ".js")));
 		}
 	}, { filename: file });
 	return exported;
@@ -324,5 +324,61 @@ assert.doesNotMatch(BhrGt.render(BhrGt.model({ xml: {
 		"bhrgtcom:specialMaterial": "<script>alert(1)</script>"
 	}
 } })), /<script>/, "waarden uit XML moeten voor HTML/SVG worden ge-escaped");
+
+{
+	const interval = (type, begin, end) => ({
+		"gt:analysisType": { "#text": type, "@_codeSpace": "urn:bro:bhrgt:AnalysisType" },
+		"gt:beginDepth": begin,
+		"gt:endDepth": end
+	});
+	const analysisSource = {
+		boring: { finalDepthBoring: 35 },
+		boreholeSampleAnalysis: { "gt:investigatedInterval": [
+			interval("basisparameter", 0.8, 0.85),
+			interval("basisparameter", 0.86, 0.91),
+			interval("consistentie", 0.8, 0.9),
+			interval("korrelgrootteverdeling", 0.8, 0.9),
+			interval("consistentieKorrelverdeling", 0.81, 0.91),
+			interval("zetting", 4, 4.5)
+		] }
+	};
+	const analysis = BhrGt.model({ xml: analysisSource });
+	const html = BhrGt.render(analysis);
+	const group = [...html.matchAll(/<g class='interval interval-investigatedInterval'[^>]*>(.*?)<\/g>/gs)];
+	const byType = type => group.filter(([, body]) => body.startsWith("<title>" + type + "\n"))
+		.map(([, body]) => body);
+	const bars = markup => [...markup.matchAll(/<rect x='([^']+)' y='([^']+)' width='([^']+)' height='([^']+)' fill='([^']+)'\/>/g)]
+		.map(([, x, y, width, height, fill]) => ({ x: +x, y: +y, width: +width, height: +height, fill }));
+	const code = markup => [...markup.matchAll(/<text class='analysis-label'[^>]+y='([^']+)'[^>]*>([A-Z +]+)<\/text>/g)]
+		.map(([, y, value]) => ({ y: +y, value }));
+	const [bp, cg, kv] = ["basisparameter", "consistentie", "korrelgrootteverdeling"].map(type => byType(type)[0]);
+	assert.strictEqual(group.length, 6, "elk broninterval heeft één SVG-doel, inclusief combinaties");
+	assert.deepStrictEqual([bp, cg, kv].map(body => code(body)[0].value), ["BP", "CG", "KV"]);
+	const [bpBar, cgBar, kvBar] = [bp, cg, kv].map(body => bars(body)[0]);
+	assert.strictEqual(bpBar.x + bpBar.width, cgBar.x);
+	assert.strictEqual(cgBar.x + cgBar.width, kvBar.x);
+	assert.strictEqual(bpBar.y, cgBar.y, "analysetypen op dezelfde diepte blijven naast elkaar");
+	assert.strictEqual(cgBar.y, kvBar.y);
+	for(const bar of [bpBar, cgBar, kvBar]) assert.strictEqual(bar.fill, BhrGt.COLORS.investigatedInterval);
+	assert(bpBar.height < 9, "de korte balk heeft een leesbaar label buiten de hoogte op schaal");
+	const bpLabels = byType("basisparameter").map(body => code(body)[0]);
+	assert(bpLabels[1].y - bpLabels[0].y >= 12, "nabije labels in dezelfde kolom overlappen niet");
+	const combined = byType("consistentieKorrelverdeling")[0];
+	const combinedLabels = code(combined);
+	assert.deepStrictEqual(combinedLabels.map(label => label.value), ["CG + KV"]);
+	const combinedBars = bars(combined);
+	assert.strictEqual(combinedBars.length, 1);
+	assert.strictEqual(combinedBars[0].x, cgBar.x);
+	assert.strictEqual(combinedBars[0].width, cgBar.width + kvBar.width);
+	assert.strictEqual(combinedBars[0].fill, bpBar.fill);
+	for(const separate of [cg, kv]) {
+		assert(combinedLabels[0].y - code(separate)[0].y >= 12, "het gecombineerde label reserveert beide kolommen");
+	}
+	assert.strictEqual(bars(byType("zetting")[0])[0].width, bpBar.width * 3, "overige analyses behouden hun eigen balk");
+	assert.deepStrictEqual(code(byType("zetting")[0]), []);
+	const legend = html.split("<div class='bhrgt-legend'>")[1];
+	const investigatedColor = BhrGt.COLORS.investigatedInterval;
+	assert(legend.includes("<i style='background:" + investigatedColor + "'></i>Onderzocht interval</span>"));
+}
 
 console.log("BhrGt tests passed");

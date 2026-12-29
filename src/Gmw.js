@@ -292,8 +292,10 @@ define(function() {
 		const info = documentInfo(xml);
 		const document = info.document || {};
 		const vertical = descendants(document, "deliveredVerticalPosition")[0] || {};
-		let groundLevel = childNumber(vertical, "groundLevelPosition");
-		if(groundLevel === null) groundLevel = childNumber(document, "groundLevelPosition");
+		const verticalGroundLevel = childNumber(vertical, "groundLevelPosition");
+		const groundSource = verticalGroundLevel === null ? document : vertical;
+		const groundLevel = verticalGroundLevel === null ?
+			childNumber(groundSource, "groundLevelPosition") : verticalGroundLevel;
 		const tubes = descendants(document, "monitoringTube")
 			.filter(tube => directValues(tube, "tubeNumber").length || directValues(tube, "screen").length)
 			.map((tube, index) => tubeModel(tube, groundLevel, index));
@@ -308,19 +310,20 @@ define(function() {
 			textOf(descendants(document, "broId")[0]) ||
 			textOf(descendants(document, "objectIdAccountableParty")[0]);
 		const events = eventRows(document, info);
+		const wellCodeField = ["wellCode", "nitgCode", "mapSheetCode"].find(field => childText(document, field));
 		const metadata = [
 			{ label: "ID", value: broId },
 			{ label: "Bericht", value: sentenceCase(info.messageKind) + (info.message ? " · " + info.message : "") },
 			{ label: "Brondocument", value: info.report },
 			{ label: "Kwaliteitsregime", value: textOf(descendants(xml, "qualityRegime")[0]) },
-			{ label: "Putcode", value: childText(document, ["wellCode", "nitgCode", "mapSheetCode"]) },
-			{ label: "Eigenaar", value: childText(document, "owner") },
-			{ label: "Initiële functie", value: childText(document, "initialFunction") },
-			{ label: "Beschermconstructie", value: childText(document, "wellHeadProtector") },
+			{ label: "Putcode", sourceField: wellCodeField, value: wellCodeField ? childText(document, wellCodeField) : "" },
+			{ label: "Eigenaar", sourceField: "owner", value: childText(document, "owner") },
+			{ label: "Initiële functie", sourceField: "initialFunction", value: childText(document, "initialFunction") },
+			{ label: "Beschermconstructie", sourceField: "wellHeadProtector", value: childText(document, "wellHeadProtector") },
 			{ label: "Maaiveld", value: groundLevel !== null ? formatNumber(groundLevel) + " m " +
 				(childText(vertical, ["verticalDatum", "localVerticalReferencePoint"]) || "") : "" },
 			{ label: "Locatie", value: textOf(descendants(document, "pos")[0]) },
-			{ label: "Aantal buizen", value: tubes.length ? String(tubes.length) : "" }
+			{ label: "Aantal buizen", sourceField: "numberOfMonitoringTubes", value: tubes.length ? String(tubes.length) : "" }
 		].filter(item => item.value);
 		const shallowestDepth = Math.min.apply(Math, depths);
 		const deepestDepth = Math.max.apply(Math, depths.concat([1]));
@@ -332,6 +335,7 @@ define(function() {
 			broId: broId,
 			registeredBroId: isBroId(specifiedBroId) ? specifiedBroId : "",
 			groundLevel: groundLevel,
+			groundSource: groundSource,
 			tubes: tubes,
 			events: events,
 			metadata: metadata,
@@ -659,10 +663,12 @@ define(function() {
 				(axisWidth + plotWidth) + "' y2='" + y + "'/><text class='depth-label' x='" +
 				(axisWidth - 10) + "' y='" + (y + 4) + "'>" + escapeHtml(formatNumber(depth)) + " m</text>";
 		}
-		content += "<line class='ground-line' x1='" + axisWidth + "' y1='" + groundY + "' x2='" +
+		content += "<g class='ground-marker'" + instanceAttrs(model_.groundSource, "Open maaiveld", {
+			sourceBookmark: [{owner: model_.groundSource, field: "groundLevelPosition"}]
+		}) + "><line class='ground-line' x1='" + axisWidth + "' y1='" + groundY + "' x2='" +
 			(axisWidth + plotWidth) + "' y2='" + groundY + "'/><text class='ground-label' x='" +
 			(axisWidth + 8) + "' y='" + (groundY - 8) + "'>Maaiveld" +
-			(model_.groundLevel !== null ? " · " + escapeHtml(formatNumber(model_.groundLevel)) + " m" : "") + "</text>";
+			(model_.groundLevel !== null ? " · " + escapeHtml(formatNumber(model_.groundLevel)) + " m" : "") + "</text></g>";
 		content += "<text class='depth-axis-title' transform='translate(17 " + (top + plotHeight / 2) +
 			") rotate(-90)'>Diepte t.o.v. maaiveld</text>";
 		model_.tubes.forEach((tube, index) => {
@@ -678,7 +684,7 @@ define(function() {
 			const tooltip = "Buis " + tube.number + " · " + tube.status +
 				(tube.inferredPositions ? " · filterposities afgeleid uit lengtes" : "");
 			content += "<g class='monitoring-tube'" + instanceAttrs(tube.source,
-				"Open peilbuis " + tube.number, { type: "Peilbuis", label: tube.number }) + "><title>" +
+				"Open peilbuis " + tube.number, { type: "Peilbuis", label: tube.number, sourceBookmark: true }) + "><title>" +
 				escapeHtml(tooltip) + "</title>";
 			content += "<text class='tube-title' x='" + center + "' y='25'>Buis " + escapeHtml(tube.number) + "</text>";
 			content += "<text class='tube-detail' x='" + center + "' y='45'>" +
@@ -686,13 +692,13 @@ define(function() {
 					"Ø " + tube.diameter + " " + tube.diameterUnit : ""]
 					.filter(Boolean).join(" · ")) + "</text>";
 			content += "<rect class='plain-tube'" + instanceAttrs(tube.plainSource,
-				"Open blinde buis", { type: "Blinde buis", parent: tube.source }) + " x='" + (center - 8) +
+				"Open blinde buis", { type: "Blinde buis", sourceBookmark: true, parent: tube.source }) + " x='" + (center - 8) +
 				"' y='" + topY + "' width='16' height='" + Math.max(2, screenTopY - topY) +
 				"'/><rect class='screen' fill='url(#" + screenPatternId + ")'" + instanceAttrs(tube.screenSource,
-					"Open filter", { type: "Filter", parent: tube.source }) + " x='" + (center - 15) + "' y='" +
+					"Open filter", { type: "Filter", sourceBookmark: true, parent: tube.source }) + " x='" + (center - 15) + "' y='" +
 				screenTopY + "' width='30' height='" + Math.max(3, screenBottomY - screenTopY) + "'/>";
 			if(bottomY > screenBottomY) content += "<rect class='sump'" + instanceAttrs(tube.sumpSource,
-				"Open zandvang", { type: "Zandvang", parent: tube.source }) + " x='" + (center - 8) + "' y='" +
+				"Open zandvang", { type: "Zandvang", sourceBookmark: true, parent: tube.source }) + " x='" + (center - 8) + "' y='" +
 				screenBottomY + "' width='16' height='" + Math.max(2, bottomY - screenBottomY) + "'/>";
 			content += "<line class='tube-cap' x1='" + (center - 13) + "' y1='" + topY + "' x2='" +
 				(center + 13) + "' y2='" + topY + "'/>";
@@ -702,7 +708,7 @@ define(function() {
 			tube.electrodes.filter(electrode => electrode.depth !== null).forEach(electrode => {
 				content += "<circle class='electrode electrode-" + escapeHtml(electrode.status) + "'" +
 					instanceAttrs(electrode.source, "Open elektrode " + electrode.number,
-						{ type: "Elektrode", label: electrode.number, parent: tube.source }) + " cx='" +
+						{ type: "Elektrode", sourceBookmark: true, label: electrode.number, parent: tube.source }) + " cx='" +
 					(center - 25) + "' cy='" + yOf(electrode.depth) + "' r='5'><title>Elektrode " +
 					escapeHtml(electrode.number + " · " + electrode.status) + "</title></circle>";
 			});
@@ -719,7 +725,8 @@ define(function() {
 			const linksToBroLoket = isId && isBroId(item.value);
 			content += (linksToBroLoket ? "<a class='metadata-row bro-id-link'" + broLoketLinkAttrs(item.value) :
 				"<g class='metadata-row'" + instanceAttrs(metadataTarget(item, model_.document),
-				"Open " + item.label, { type: "GMW detail", label: item.label, direct: true })) +
+				"Open " + item.label, { type: "GMW detail", label: item.label, direct: true,
+					sourceBookmark: item.sourceField ? [{owner: model_.document, field: item.sourceField}] : null })) +
 				"><text class='metadata-label' x='" + metadataX + "' y='" + y + "'>" +
 				escapeHtml(item.label) + ":</text><text class='metadata-value' x='" + (metadataX + 150) +
 				"' y='" + y + "'>" + escapeHtml(item.value) + "</text>" + (linksToBroLoket ? "</a>" : "</g>");
@@ -730,7 +737,7 @@ define(function() {
 			const y = eventsY + 25 + index * 34;
 			content += "<g class='gmw-event'" + instanceAttrs(event.source,
 				"Open gebeurtenis " + event.name, { type: "Gebeurtenis", label: event.name,
-					parent: model_.document }) + "><circle class='event-dot' cx='" + (metadataX + 4) + "' cy='" + (y - 4) +
+					parent: model_.document, sourceBookmark: event.source !== model_.document }) + "><circle class='event-dot' cx='" + (metadataX + 4) + "' cy='" + (y - 4) +
 				"' r='4'/><text class='event-title' x='" + (metadataX + 17) + "' y='" + y + "'>" +
 				escapeHtml(event.name) + "</text><text class='event-date' x='" + (metadataX + 17) + "' y='" +
 				(y + 14) + "'>" + escapeHtml(event.date) + "</text></g>";

@@ -5,7 +5,7 @@ define(function() {
     const SCENARIO_ID = "bro/prepare-bhrgt-labs";
     const METADATA = "$bhrgtOverview";
     const TABLES = ["specimens", "documents", "conflicts", "differences", "unlinked", "coverage"];
-    const GROUPS = ["mass", "water", "solids", "organic", "carbonate", "consistency", "grain", "settlement", "shear", "permeability", "material"];
+    const GROUPS = ["mass", "water", "solids", "organic", "carbonate", "consistency", "grain", "settlement", "shear", "strength", "permeability", "material"];
     const dialects = [
         {
             specimens: "Monsters", documents: "Documenten", conflicts: "Conflicten", differences: "Bronverschillen", unlinked: "Nog koppelen", coverage: "BRO-dekking", coverageTitle: "Bepalingen", messages: "Meldingen",
@@ -13,14 +13,15 @@ define(function() {
             select: "Selecteren", deselect: "Deselecteren", selectAll: "Alles selecteren", deselectAll: "Alles deselecteren",
             selectionError: "De exportselectie kon niet worden bijgewerkt.",
             messagesForQuantity: "Meldingen voor deze bepaling", interval: "Interval",
+            determinationsForQuantity: "Alle bepalingen van dit type",
             noSourceReason: "Geen bron voor deze bepaling bij dit monster.", reasonUnavailable: "Geen toelichting beschikbaar in het overzicht.",
             selectionUnavailable: "Voor deze rij zijn geen exportintervalgegevens opgeslagen. Open het overzicht vanuit de scan om deze rij voor export te selecteren.",
             supplementBroTabs: "BRO-tabs aanvullen",
             supplementNeedsSources: "Open dit overzicht vanuit de BRO-scan met de Excel-bronnen om BRO-tabs aan of uit te zetten.",
             supplementError: "De BRO-tabs konden niet worden herberekend.",
             analysisReportDate: "Rapportagedatum analyse", analysisProcedure: "Analyseprocedure",
-            missing: "Aanvullen", found: "Bron gevonden; adapter nodig", derivable: "Afleidbaar; adapter nodig", complete: "Gereed voor labanalyses", determinationComplete: "Compleet",
-            mass: "Volumieke massa", water: "Watergehalte", solids: "Massa vaste delen", organic: "Organisch / gloeiverlies", carbonate: "Kalk", consistency: "Consistentiegrenzen", grain: "Korrelverdeling", settlement: "Zetting", shear: "Schuifspanningsverloop", permeability: "Waterdoorlatendheid", material: "Materiaalcontext"
+            missing: "Aanvullen", review: "Verwijzing controleren", sampleReview: "Monsterverwijzing controleren", conversion: "Omrekening controleren", found: "Bron gevonden; adapter nodig", derivable: "Afleidbaar; adapter nodig", complete: "Gereed voor labanalyses", determinationComplete: "Compleet",
+            mass: "Volumieke massa", water: "Watergehalte", solids: "Massa vaste delen", organic: "Organisch / gloeiverlies", carbonate: "Kalk", consistency: "Consistentiegrenzen", grain: "Korrelverdeling", settlement: "Zetting", shear: "Schuifspanningsverloop", strength: "Maximale schuifsterkte", permeability: "Waterdoorlatendheid", material: "Materiaalcontext"
         },
         {
             specimens: "Samples", documents: "Documents", conflicts: "Conflicts", differences: "Source differences", unlinked: "Not linked", coverage: "BRO coverage", coverageTitle: "Determinations", messages: "Messages",
@@ -28,14 +29,15 @@ define(function() {
             select: "Select", deselect: "Deselect", selectAll: "Select all", deselectAll: "Deselect all",
             selectionError: "The export selection could not be updated.",
             messagesForQuantity: "Messages for this determination", interval: "Interval",
+            determinationsForQuantity: "All determinations of this type",
             noSourceReason: "No source for this determination for this sample.", reasonUnavailable: "No explanation available in the overview.",
             selectionUnavailable: "This row has no saved export interval data. Open the overview from its scan to select this row for export.",
             supplementBroTabs: "Supplement BRO worksheets",
             supplementNeedsSources: "Open this overview from a BRO scan with its Excel sources to change this option.",
             supplementError: "The BRO worksheets could not be recalculated.",
             analysisReportDate: "Analysis report date", analysisProcedure: "Analysis procedure",
-            missing: "Complete metadata", found: "Source found; adapter needed", derivable: "Derivable; adapter needed", complete: "Ready for laboratory analyses", determinationComplete: "Complete",
-            mass: "Mass density", water: "Water content", solids: "Particle density", organic: "Organic / ignition loss", carbonate: "Carbonate", consistency: "Consistency limits", grain: "Particle size distribution", settlement: "Settlement", shear: "Shear stress history", permeability: "Permeability", material: "Material context"
+            missing: "Complete metadata", review: "Check reference", sampleReview: "Check sample reference", conversion: "Check conversion", found: "Source found; adapter needed", derivable: "Derivable; adapter needed", complete: "Ready for laboratory analyses", determinationComplete: "Complete",
+            mass: "Mass density", water: "Water content", solids: "Particle density", organic: "Organic / ignition loss", carbonate: "Carbonate", consistency: "Consistency limits", grain: "Particle size distribution", settlement: "Settlement", shear: "Shear stress history", strength: "Maximum shear strength", permeability: "Permeability", material: "Material context"
         }
     ];
     const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -46,16 +48,24 @@ define(function() {
         complete: ["#237a32", "#fff"],
         found: ["#f2c94c", "#332600"],
         derivable: ["#f2c94c", "#332600"],
+        review: ["#f57c00", "#fff"],
+        sampleReview: ["#f57c00", "#fff"],
+        conversion: ["#f57c00", "#fff"],
         missing: ["#f57c00", "#fff"]
     };
     const css = {
+        ".bhrgt-selection-checkbox": "position:relative;top:-2px;",
+        ".document-data-multiline .bhrgt-selection-checkbox": "vertical-align:middle;",
+        ".document-data-multiline .ListCell:not(.bhrgt-interval-cell):not(.Geselecteerd):not(.Selected):not(.document-message-three-lines)":
+            "padding-top:1px;",
         ".bhrgt-status-pill": "display:inline-flex;align-items:center;box-sizing:border-box;min-height:20px;" +
             "padding:1px 6px;border:1px solid transparent;border-radius:999px;" +
-            "font-size:11px;font-weight:600;line-height:16px;white-space:nowrap;margin:1.5px 0 0;vertical-align:top;",
+            "font-size:11px;font-weight:600;line-height:16px;white-space:nowrap;margin:2px 0 0;vertical-align:top;",
         "button.bhrgt-status-pill": "appearance:none;cursor:pointer;font-family:inherit;",
         "button.bhrgt-status-pill:hover, button.bhrgt-status-pill:focus-visible": "text-decoration:underline;",
         ".{ListRow}.selected .bhrgt-status-pill": "border-color:rgba(255,255,255,.95);",
         ".bhrgt-pill-content": "display:inline-flex;align-items:flex-start;height:100%;max-width:100%;vertical-align:top;",
+        ".bhrgt-pill-column .autowidth": "font-size:11px;font-weight:600;padding-left:12px;padding-right:12px;",
         "button.bhrgt-overview-label": "appearance:none;display:block;width:100%;margin:0;padding:0;border:0;background:none;" +
             "color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;",
         "button.bhrgt-overview-label:hover, button.bhrgt-overview-label:focus-visible": "text-decoration:underline;",
@@ -189,6 +199,7 @@ define(function() {
             if(!Array.isArray(sources) || sources.length !== 1 || !broFiles.has(sources[0])) return true;
             if(!GROUPS.every(group => {
                 const entry = row[labels[group]];
+                if(group === "strength" && entry === undefined) return true;
                 return isObject(entry) && entry[labels.status] === labels.absent &&
                     Array.isArray(entry[labels.sources]) && !entry[labels.sources].length;
             })) return true;
@@ -202,12 +213,30 @@ define(function() {
         view[labels.coverage] = view[labels.coverage].map(row => isObject(row) && Number.isInteger(row[labels.absent]) &&
             row[labels.absent] >= removed ? Object.assign({}, row, { [labels.absent]: row[labels.absent] - removed }) : row);
     };
+    const determinationsFor = (result, quantity) => {
+        const { labels } = result.labData;
+        if(!GROUPS.some(group => labels[group] === quantity)) return [];
+        return result.view[labels.specimens].flatMap(row => {
+            const entry = row?.[quantity];
+            if(!isObject(entry) || entry[labels.status] === labels.absent) return [];
+            return [Object.assign({
+                [labels.projectCode]: row[labels.projectCode],
+                [labels.borehole]: row[labels.borehole],
+                [labels.sample]: row[labels.sample],
+                Interval: isObject(row.Interval) ? row.Interval[labels.status] : row.Interval,
+                [labels.selection]: row[labels.selection],
+                [labels.quantity]: quantity
+            }, entry)];
+        });
+    };
+    const messageDetails = new WeakMap();
     const overviewMessages = (specimens, labels) => {
         const messages = [];
         const sourceNames = sources => Array.from(new Set((Array.isArray(sources) ? sources : [])
             .map(source => typeof source === "string" ? source : isObject(source) ? source[labels.name] : "")
             .filter(name => typeof name === "string" && name.length)));
-        const append = (row, quantity, status, reason, sources) => messages.push({
+        const append = (row, quantity, status, reason, sources, detail) => {
+            const message = {
             [labels.projectCode]: row[labels.projectCode],
             [labels.borehole]: row[labels.borehole],
             [labels.sample]: row[labels.sample],
@@ -218,7 +247,10 @@ define(function() {
             [labels.sources]: sourceNames(sources),
             [labels.reason]: typeof reason === "string" && reason.trim() ? reason :
                 status === labels.absent ? labels.noSourceReason : labels.reasonUnavailable
-        });
+            };
+            if(detail) messageDetails.set(message, detail);
+            messages.push(message);
+        };
         specimens.forEach(row => {
             if(!isObject(row)) return;
             GROUPS.forEach(group => {
@@ -226,14 +258,14 @@ define(function() {
                 const status = isObject(entry) && entry[labels.status];
                 if(typeof status !== "string" || !status.trim() ||
                     status === labels.determinationComplete || status === labels.complete) return;
-                append(row, labels[group], status, entry[labels.reason], entry[labels.sources]);
+                append(row, labels[group], status, entry[labels.reason], entry[labels.sources], entry);
             });
             const notices = row[labels.missing];
             if(Array.isArray(notices) && notices.length) {
                 append(row, labels.interval, labels.missing, notices.join("\n"), row[labels.sources]);
             }
         });
-        const rank = row => row[labels.status] === labels.missing ? 0 :
+        const rank = row => [labels.missing, labels.review, labels.sampleReview, labels.conversion].includes(row[labels.status]) ? 0 :
             [labels.found, labels.derivable].includes(row[labels.status]) ? 1 : row[labels.status] === labels.absent ? 3 : 2;
         return messages.map((row, index) => ({ row, index })).sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index)
             .map(item => item.row);
@@ -254,6 +286,13 @@ define(function() {
             if(Array.isArray(notices)) {
                 const intervalNotices = notices.filter(notice => notice !== labels.analysisReportDate && notice !== labels.analysisProcedure);
                 if(intervalNotices.length !== notices.length) row = Object.assign({}, row, { [labels.missing]: intervalNotices });
+            }
+            // Reorder only the specimen projection, never the saved document.
+            if(isObject(row) && Object.hasOwn(row, labels.selection)) {
+                const entries = Object.entries(row).filter(([key]) => key !== labels.selection && key !== labels.sources);
+                const ordered = [[labels.selection, row[labels.selection]], ...entries];
+                if(Object.hasOwn(row, labels.sources)) ordered.splice(Math.max(1, ordered.length - 1), 0, [labels.sources, row[labels.sources]]);
+                row = Object.fromEntries(ordered);
             }
             specimenIndices.set(row, sourceIndices.get(sourceRow));
             return row;
@@ -348,21 +387,21 @@ define(function() {
     };
     const detailsCells = new WeakSet();
     const intervalCells = new WeakSet();
-    const renderOverviewCell = (cell, value, attribute, source, row, openDetails, openMessages) => {
+    const renderOverviewCell = (cell, value, attribute, source, row, openDetails, openDeterminations, openMessage) => {
         if(detailsCells.delete(cell)) {
             cell.onclick = null;
             cell.ondblclick = null;
         }
         if(intervalCells.delete(cell)) cell.classList.remove("bhrgt-interval-cell");
-        if(typeof value === "string" && dialects.some(dialect => dialect.quantity === attribute) && openMessages) {
+        if(typeof value === "string" && dialects.some(dialect => dialect.quantity === attribute) && openDeterminations) {
             const labels = dialects.find(dialect => dialect.quantity === attribute);
             cell.innerHTML = '<button type="button" class="bhrgt-overview-label">' + escape(value) + "</button>";
-            cell.title = labels.messagesForQuantity;
+            cell.title = labels.determinationsForQuantity;
             detailsCells.add(cell);
             cell.onclick = event => {
                 if(event.altKey || event.target.closest?.("a")) return;
                 event.stopPropagation();
-                if(event.detail <= 1) openMessages(value);
+                if(event.detail <= 1) openDeterminations(value);
             };
             cell.ondblclick = event => event.stopPropagation();
             return { autoWidthText: value };
@@ -395,6 +434,7 @@ define(function() {
         }
         const label = interactive ? value.Status : key === "Status" ? value : undefined;
         const status = Object.keys(pillColors).find(key => dialects.some(dialect => dialect[key] === label));
+        const messageDetail = attribute === "Status" && openMessage && source && messageDetails.get(source.getObject(row));
         const overview = interactive && !detail && typeof label === "string";
         const reasonLabel = overview && status === "missing" && dialects.find(dialect => dialect.missing === label)?.reason;
         const reason = reasonLabel && value[reasonLabel];
@@ -410,9 +450,17 @@ define(function() {
         } else {
             cell.style.paddingBlock = "0";
             cell.style.boxSizing = "border-box";
-            cell.innerHTML = '<span class="bhrgt-pill-content">' + statusPill(status, label, interactive) + "</span>";
+            cell.innerHTML = '<span class="bhrgt-pill-content">' + statusPill(status, label, interactive || Boolean(messageDetail)) + "</span>";
         }
-        if(overview && openDetails) {
+        if(messageDetail) {
+            detailsCells.add(cell);
+            cell.onclick = event => {
+                if(event.altKey || event.target.closest?.("a")) return;
+                event.stopPropagation();
+                if(event.detail <= 1) openMessage(messageDetail);
+            };
+            cell.ondblclick = event => event.stopPropagation();
+        } else if(overview && openDetails) {
             detailsCells.add(cell);
             cell.onclick = event => {
                 if(event.altKey || event.target.closest?.("a")) return;
@@ -431,9 +479,9 @@ define(function() {
             };
         }
         cell.title = typeof reason === "string" && reason.trim() ? reason : label;
-        return true;
+        return status ? { autoWidthText: label, autoWidthClass: "bhrgt-pill-column" } : true;
     };
 
     return { TYPE, LABEL, FACET_URI, SCENARIO_ID, GROUPS, labels: { nl: dialects[0], en: dialects[1] }, css,
-        classify, create, matches, savedExport, setExportSelection, matchSources, statusPill, renderOverviewCell, normalizeIntervalUnit, escape };
+        classify, create, matches, savedExport, setExportSelection, matchSources, determinationsFor, statusPill, renderOverviewCell, normalizeIntervalUnit, escape };
 });

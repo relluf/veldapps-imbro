@@ -16,14 +16,19 @@ function renderBhrPreview(root) {
 	const preview = root.qs("#preview");
 	const node = preview && preview.getNode && preview.getNode();
 	const model = Bhr.model(result);
-	const registry = BroPreview.createRegistry();
+	const registry = BroPreview.createRegistry(model.xml);
 
 	root.vars("document.bro.bhr.model", model);
 	preview && preview.vars("bro.preview.instances", registry.items);
-	if(node) node.innerHTML = Bhr.render(model, {
-		instanceAttrs: (instance, label, meta) =>
-			BroPreview.instanceAttrs(registry, instance, label, meta)
-	});
+	if(node) {
+		BroPreview.detachProfileZoom(node);
+		node.innerHTML = Bhr.render(model, {
+			instanceAttrs: (instance, label, meta) =>
+				BroPreview.instanceAttrs(registry, instance, label, meta)
+		});
+		BroPreview.attachProfileZoom(root, node, "bhr");
+		BroPreview.trackSource(root, registry, result, ".bhr-preview-scroll");
+	}
 	return model;
 }
 function scheduleBhrPreview(root, delay) {
@@ -62,6 +67,7 @@ function activateBhrFacet(action) {
 	root.vars("document.bro.bhr.renderPreview", renderBhrPreview);
 	if(typeof applyBroView === "function") applyBroView(root);
 	root.qs("#tab-preview").show();
+	BroPreview.installCursorToast(root, root.qs("#ace"), isBhrResult);
 	scheduleBhrPreview(root, 50);
 }
 
@@ -72,6 +78,12 @@ function activateBhrFacet(action) {
 			defaultTab: "tab-preview",
 			facet: "bro.bhr",
 			bro: {
+				cursorLocationFields: {
+					soilLayer: ["upperBoundary", "lowerBoundary"],
+					litterLayer: ["upperBoundary", "lowerBoundary"],
+					consolidatedRockLayer: ["upperBoundary", "lowerBoundary"],
+					removedLayer: ["upperBoundary", "lowerBoundary"]
+				},
 				bhr: {
 					refreshPreview: refreshBhrPreview,
 					renderPreview: renderBhrPreview
@@ -80,6 +92,7 @@ function activateBhrFacet(action) {
 		}
 	}
 }, [
+	...BroPreview.profileZoomComponents(rootFor),
 	["#preview", {
 		css: {
 			'': "overflow:hidden;background:#f7f8fa;color:#26323c;",
@@ -95,7 +108,13 @@ function activateBhrFacet(action) {
 			"& .bhr-preview-scroll": "position:absolute;left:0;right:0;top:44px;bottom:39px;overflow:auto;padding:12px 16px;box-sizing:border-box;",
 			"& .bhr-log": "display:block;background:white;border:1px solid #dfe3e7;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.05);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;",
 			"& .bhr-log [data-bro-ref]": "cursor:pointer;",
-			"& .bhr-log [data-bro-ref]:hover > text, & .bhr-log text[data-bro-ref]:hover": "color:#1d4ed8;fill:#1d4ed8;text-decoration:underline;",
+			"& .bhr-log .depth-marker.document-source-focus-selected > line": "stroke:#1d4ed8;stroke-width:3;",
+			"& .bhr-log .document-source-focus-selected": "outline:none;",
+			"& .bhr-log .document-source-focus-selected > text": "fill:#1d4ed8;",
+			"& .bhr-log .profile-layer:hover .layer-outline,& .bhr-log .profile-layer.document-source-focus-selected .layer-outline": "stroke:#1d4ed8;stroke-width:2;filter:drop-shadow(0 0 2px rgba(29,78,216,.45));",
+			"& .bhr-log .interval:hover > rect,& .bhr-log .interval.document-source-focus-selected > rect": "stroke:#1d4ed8;stroke-width:2;filter:drop-shadow(0 0 2px rgba(29,78,216,.45));",
+			"& .bhr-log .component-band:hover,& .bhr-log .component-band.document-source-focus-selected": "stroke:#1d4ed8;stroke-width:2;filter:drop-shadow(0 0 2px rgba(29,78,216,.45));",
+			"& .bhr-log [data-bro-ref]:hover > text,& .bhr-log text[data-bro-ref]:hover": "color:#1d4ed8;fill:#1d4ed8;text-decoration:underline;",
 			"& .bhr-log .depth-grid": "stroke:#e3e7ea;stroke-width:1;shape-rendering:crispEdges;",
 			"& .bhr-log .depth-label": "fill:#68747d;font-size:11px;text-anchor:end;",
 			"& .bhr-log .depth-axis-title": "fill:#68747d;font-size:11px;text-anchor:middle;",
@@ -106,11 +125,9 @@ function activateBhrFacet(action) {
 			"& .bhr-log .profile-layer rect": "shape-rendering:crispEdges;",
 			"& .bhr-log .profile-layer .component-band": "stroke:rgba(39,52,62,.45);stroke-width:.5;",
 			"& .bhr-log .profile-layer .layer-outline": "fill:none;stroke:#27343e;stroke-width:1;shape-rendering:crispEdges;",
-			"& .bhr-log .profile-layer:hover .layer-outline": "stroke:#1d4ed8;stroke-width:2;filter:drop-shadow(0 0 2px rgba(29,78,216,.45));",
 			"& .bhr-log .layer-thickness": "fill:#53616b;font-size:10px;font-weight:600;pointer-events:none;",
 			"& .bhr-log .layer-name": "fill:#26323c;font-size:10px;pointer-events:none;",
 			"& .bhr-log .interval rect": "stroke:rgba(36,48,58,.55);stroke-width:1;shape-rendering:crispEdges;",
-			"& .bhr-log .interval:hover rect": "stroke:#1d4ed8;stroke-width:2;filter:drop-shadow(0 0 2px rgba(29,78,216,.45));",
 			"& .bhr-log .item-title": "fill:#17212a;font-size:11px;font-weight:600;pointer-events:none;",
 			"& .bhr-log .item-detail": "fill:#26323c;font-size:9px;pointer-events:none;",
 			"& .bhr-log .depth-marker line": "stroke-width:2;stroke-dasharray:6 3;",
@@ -127,8 +144,23 @@ function activateBhrFacet(action) {
 		onClick(evt) {
 			return BroPreview.open(this, evt) || this.inherited(arguments);
 		},
+		onDestroy() {
+			BroPreview.detachProfileZoom(this.getNode());
+			return this.inherited(arguments);
+		},
 		onRender() {
 			if(this.isVisible && this.isVisible()) scheduleBhrPreview(rootFor(this), 25);
+		}
+	}],
+	["#ace", {
+		onRender() {
+			const result = this.inherited(arguments);
+			BroPreview.installCursorToast(rootFor(this), this, isBhrResult);
+			return result;
+		},
+		onDestroy() {
+			BroPreview.detachCursorToast(this, isBhrResult);
+			return this.inherited(arguments);
 		}
 	}],
 	["#tabs-sections", {

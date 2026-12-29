@@ -2,6 +2,115 @@
 - [VA-20261202-2-BRO-XML-rendering](codex://threads/01a238af-dfdc-7043-a441-1c72be8ec300)
 - [VA-20261122-1-Koops-BRO-BHR-GT - bestandsmatrix](codex://threads/01a1f428-fe0c-7823-8c8e-2fd948f0813b)
 - [VA-20261122-1-Koops-BRO-BHR-GT - naamgeving labanalyses](codex://threads/01a27ba3-ef97-7892-ad54-1d87e9ca0ad1)
+- [VA-20261122-1-Koops-BRO-BHR-GT](codex://threads/01a20400-985c-73d0-9811-b9a8cba976c1)
+
+## `2026/12/29` — Releaseoverzicht voor BRO-profielen en laboratoriumoverzichten
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) en [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) beschrijft [CHANGELOG.md]() de huidige werkboom, inclusief nieuwe bestanden. De controle omvat de diff en de bestandsverwijzingen. Voor deze documentatieronde zijn geen pakkettests of builds uitgevoerd.
+
+
+
+
+
+## `2026/12/24` — Checkboxuitlijning bij grotere rijhoogte
+
+De meerregelige weergave corrigeert nu ook de verschuiving van gewone celtekst met één pixel; interval, pillen en selectiecheckbox behouden hun eigen opmaak. Een geïsoleerde browserproef meet dezelfde tekstpositie bij één, twee en drie regels; de selectie- en syntaxcontroles slagen. De live app is niet herladen.
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) lijnt de checkbox bij twee en drie regels uit met de eerste tekstregel; de bestaande standaardopmaak blijft behouden. Een geïsoleerde browserproef meet vrijwel gelijke verticale posities bij twee en drie regels. De bestaande BhrGtLabData-test, syntax- en whitespacecontrole slagen. De bestaande live app is niet herladen om de lopende selectie te bewaren.
+
+## `2026/12/17` — Analysetypen in de kolom Onderzocht
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) gebruikt de BHR-GT-renderer vaste subkolommen, één blauwe balkkleur en leesbare labels voor BP, CG en KV. Een gecombineerde analyse gebruikt één balk en het label CG + KV. De SVG-doelen behouden hun dieptebereik en bronidentiteit.
+
+De gerichte BHR-GT-tests slagen voor de drie kolommen, korte intervallen, samenvallende diepten, een gecombineerd analysetype, onbekende typen en de bestaande XML-koppeling. De geïsoleerde Chrome-proef met de MB09-export toont 21 onderzochte intervallen, waaronder 16 met een korte balk. De labels overlappen in die proef niet en de geselecteerde balk houdt zijn blauwe contour. `npm test` bereikt de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`.
+
+De gerichte tests en de geïsoleerde Chrome-proeven met MB09 en het gecombineerde BRO-voorbeeld bevestigen de uniforme blauwe kleur, één swatch in de legenda, één label over beide kolommen en de bestaande SVG-selectiemarkering. `npm test` stopt bij de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`.
+
+Onder aan het profiel toont het blauwe legendavakje alleen Onderzocht interval. De gerichte BHR-GT-test controleert het exacte legendalabel en de analysecodes in de profielkolom.
+
+## `2026/12/17` — Checkbox in monsterlijst
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/): de monsterlijst toont de exportselectie vooraan als checkbox met drie niet-afbrekende spaties als kop. Bronnen staat op de een-na-laatste plaats. De checkbox gebruikt dezelfde opgeslagen selectie als de acties en is uitgeschakeld wanneer een rij niet beschikbaar is voor selectie. De checkbox staat twee pixels hoger. De gerichte test slaagt; de live app is niet gecontroleerd.
+
+## `2026/12/17` — Scenario-opties toepassen bij analyse
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/): Scenario-instellingen gelden alleen binnen de huidige paginasessie. Vinkjes en groepen wijzigen het bestaande JSON-overzicht niet; Documenten analyseren leest de dan gekozen instellingen en opent een nieuw analyseoverzicht. Een nieuwe analyse begint met een nieuwe monsterselectie. De gerichte tests slagen; live weergave is niet herladen.
+
+## `2026/12/17` — VCL-groepen voor scenario-bronnen
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/): De scenario-bronkeuzes gebruiken VCL-CheckGroups en Checkbox-componenten. Een ingeklapte groep maakt onderliggende bronkeuzes inactief zonder de eigen vinkjes te wijzigen; heropenen herstelt de actieve keuzes. Bovenliggende niveaus werken samen. Groepsstanden en afzonderlijke keuzes worden apart in de overzichtsmetadata opgeslagen. De gerichte tests slagen; live weergave is niet herladen.
+
+## `2026/12/17` — Geneste scenario-bronkeuzes
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/): Het scenario groepeert bronkeuzes onder Excel (VG/WG en BRO-basisparameters, consistentie, korrelverdeling) en GDS (OED, CRS, TRX), met groeps- en afzonderlijke vinkjes. De bestaande monsterselectie blijft behouden. Excel-massa en -water die in het scenario uitstaan komen niet in de voorbereide export. De instellingen worden in de overzichtsmetadata bewaard. De gerichte tests slagen; de live weergave is niet herladen.
+
+## `2026/12/17` — Excel- en GDS-bronkeuzes
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/): Het scenario groepeert de bestaande opties onder Excel en biedt onafhankelijke GDS-keuzes voor volumieke massa, watergehalte, zetting en materiaalcontext. De eerste drie staan standaard aan, materiaalcontext uit. De scheidingstekenoptie behoudt haar bestaande werking bij bronkoppeling. De gerichte tests slagen; de live weergave is niet herladen.
+
+## `2026/12/17` — Maximale schuifsterkte in de bronmatrix
+
+De zelfstandige groep Maximale schuifsterkte staat standaard dicht. Daarbinnen staan Torvane en zakpenetrometer standaard afzonderlijk aangevinkt; de keuzes tellen pas mee wanneer de groep open is en blijven bewaard bij sluiten. De bron is Excel; de BRO-exportadapter ontbreekt nog. Torvane en zakpenetrometer hebben afzonderlijke, standaard uitgeschakelde scenario-opties buiten de Excel-brongroep. De gevonden Excel-puntmetingen blijven onder maximale schuifsterkte met de juiste broncel; de proefspecifieke BRO-exportadapter ontbreekt nog. Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/): De labdataweergave heeft een eigen bepaling voor maximale schuifsterkte en bewaart de scenario-optie in de metadata. Eerdere opgeslagen overzichten zonder deze kolom blijven herkenbaar. Gerichte labdata-, scenario- en aan/uit-tests slagen. Live weergave is niet herladen.
+
+## `2026/12/17` — BHR-GT-statuspillen meten
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/): De BHR-GT-statusrendering geeft de kolombreedtemeting een eigen klasse mee. De meetstijl gebruikt dezelfde lettergrootte, hetzelfde gewicht en dezelfde horizontale ruimte als de pil. De bovenmarge van de statuspil is vervolgens met één pixel verhoogd. De gerichte tests en syntaxcontrole slagen; de live weergave is niet herladen.
+ Een praktijkmeting liet zien dat de pil de beschikbare celbreedte overschrijdt; de pilmeetstijl bevat tien pixels extra ruimte.
+## `2026/12/17` — Meldingsstatus opent bepaling
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) opent de statuspil van een bepalingsmelding de oorspronkelijke gegevens van de bijbehorende monsterrij. De gerichte labdata-test controleert bronwaarden, rijidentiteit en hergebruikte cellen. Live weergave is nog niet gecontroleerd.
+
+## `2026/12/17` — Excel-materiaalcontext optioneel
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) zijn materiaalcontext uit Excel en GDS afzonderlijke, standaard uitgeschakelde scenario-opties. De optie heranalyseert geladen bronnen en bewaart haar stand in het overzicht. De gerichte scenario- en labdata-tests slagen.
+
+## `2026/12/17` — Oranje status voor afwijkende monsterverwijzing
+
+Bij [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) geeft de labanalyse bij een te bevestigen verwijzing de status Verwijzing controleren en bij een aangetoond ander monster Monsterverwijzing controleren. De reden blijft zichtbaar. Een aantoonbaar foutieve omrekenfactor krijgt daarnaast Omrekening controleren. De gerichte tests voor de monstermatrix en labanalyseweergave slagen.
+
+## `2026/12/17` — Profielzoom in GMW, BHR-P en BHR-GT
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) geldt dezelfde zoomregeling in de drie BRO-profielen. De gedeelde regeling gebruikt gehele percentages in de knopnamen, zodat VCL de decimale delen van de oude namen niet als klasse interpreteert. De sneltoetsafhandeling gebruikt de fysieke cijfertoets en werkt alleen op de actieve Weergave-tab. GMW en de twee BHR-typen gebruiken dezelfde knoppen, wielzoom en passend maken. De zeven percentages en de optie voor passend maken delen één lijst voor de menuknoppen en Alt+Cmd+0–7.
+
+De gerichte zoom- en selectietests slagen. De geïsoleerde Chrome-proef gebruikt de drie SVG-renderers, VCL-stijlverwerking en de VCL-hotkeymanager. Ze controleert de blauwe markering en drukstatus voor alle opties, Alt+Cmd+0–7, de acht knoppen op één rij, passend maken en het behouden van 500% bij hertekenen. `npm test` stopt bij de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`. De losse verversingstest passeert GMW, BHR-P en BHR-GT en stopt bij de bestaande CPT-harnessfout `registerCptDocument is not defined`. De live applicatiesessie is niet herladen.
+
+Bij ingeschakeld volgen houdt zoom de gezamenlijke begrenzing van de geselecteerde SVG-doelen zichtbaar als die past. Bij onvoldoende ruimte gebruikt de regeling het actieve doel en neemt zij nabije doelen mee zolang de gezamenlijke begrenzing blijft passen.
+
+De gerichte zoomtests en een geïsoleerde Chrome-proef met echte BRO-XML en SVG bevestigen behoud van de actieve selectie bij menu-, toets- en wielzoom in GMW, BHR-P en BHR-GT. De Chrome-proef controleert het verschil met volgen uit en behoud van editorfocus. De volledige testsuite stopt opnieuw bij de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`.
+
+De gerichte zoomtests controleren een selectie die precies past en een selectie die niet helemaal past. Een geïsoleerde Chrome-proef met echte Ace-selecties en SVG's bevestigt behoud van meerdere geselecteerde onderdelen via menu, sneltoets en muiswiel in GMW, BHR-P en BHR-GT. De volledige suite stopt bij de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`.
+
+## `2026/12/17` — Blauwe contouren en meervoudige BRO-selectie
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) verwerken de drie BRO-facetten één of meer Ace-bereiken via de bronindex. De gedeelde SVG-zoeker markeert ieder gekoppeld doel en scrollt naar het actieve onderdeel. Spaties na selector-komma’s werden door VCL als deel van de volgende selector bewaard. De stijlen koppelen nu dezelfde blauwe contour en gloed aan hover en selectie.
+
+De geïsoleerde Chrome-proef met echte Ace, de VCL-selectorverwerking en de drie BRO-renderers controleert boortrajecten, bodemlagen en peilbuizen. Ze reproduceert de donkere BHR-GT-contour met de oude selector en controleert met de nieuwe regels de blauwe rand, selectie in beide richtingen, ingeklapte XML, losse cursors, het toasttotaal en het opruimen van extra markeringen. De gerichte BRO-tests slagen. De volledige suite stopt bij de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`. De live applicatiesessie is niet herladen.
+
+## `2026/12/16` — BHR-GT XML-cursor naar synthetische SVG-bookmarks
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) is het goedgekeurde plan uitgevoerd: één sleutelbouwer in `BhrGt` voor tekstindex en model, met beschrijvingskolom/boring, XML-type, genormaliseerde diepten en herhaling vóór render-sortering. De oorspronkelijke XML-objecten blijven vrij van afgeleide properties. Het bestaande BHR-GT-facet gebruikt de generieke `resolveSourceIdentity`/`focusBookmark`-keten, combineert synthetische en echte IDs en geeft de geselecteerde laag of het traject een blauwe rand en tekst. Alleen het interne profielvenster scrollt; de editor behoudt focus. Na bronwijzigingen blijft koppeling geblokkeerd totdat een nieuw parserresultaat is gerenderd. De DOM wordt direct per sleutel bevraagd, zonder nieuwe Ace-listeners of aparte cursor-time DOM-index.
+
+`BhrGtSourceIdentity.test.js`, `BhrGtSourceSync.test.js`, bestaande BhrGt/BroPreview-tests, syntax en gerichte diffcontrole slagen. De echte XML-parser verwerkt het aangeleverde bestand tot exact 175 unieke bron-/model-/SVG-identiteiten. Chrome met de echte renderer, facet en generieke synchronisatie bevestigt blauwe laagrand/tekst, behoud van editorfocus, verticaal/horizontaal scrollen, afzonderlijke selectie van vier gelijke afwerktrajecten, nieuwe DOM-nodes en opruimen buiten diepteobjecten. Deze proef gebruikt een broncontrol-adapter; de live productroute met echte Ace is niet herladen. `npm test` passeert de nieuwe tests en stopt op de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading`; de losse Refresh-harness passeert BHR-GT en stopt op de bekende ontbrekende `registerCptDocument`. Geen build, commit, push of uitrol. De wijziging blijft in bestaande modules van deze repository; geraadpleegde referentierepositories zijn ongemoeid. De [issuegeschiedenis](/Dropbox-veldapps/Issues/VA-20261202-2-BRO-XML-rendering/CHANGELOG.md) bewaart beide prompts, het bron-XML en de twee geverifieerde screenshotarchieven.
+
+In het vervolg voor hetzelfde issue is **Weergave volgt editor** ook voor BRO/GMW en BRO/BHR-P toegepast. Een bookmark op basis van het XML-pad onderscheidt gelijke elementnamen per parent in bronvolgorde. GMW koppelt onder meer buizen, filters, blinde buizen en maaiveld. BHR-P koppelt bodemlagen, laagcomponenten, boortrajecten en dieptemarkeringen. Bij een cursormatch toont de Weergave het onderdeel in blauw en scrollt zij binnen het profielvenster. De bestaande tekstscanner wordt gedeeld met BHR-GT, dat zijn dieptesleutels houdt.
+
+De echte XML-parser, renderer en facetfuncties zijn met GMW000000049996 en BHR000000167912 gecontroleerd. De geïsoleerde Chrome-proef bevestigt dertien cursorposities, scrollen in beide richtingen, behoud van editorfocus en herstel na een bronwijziging. De gerichte preview-, GMW-, BHR-P- en BHR-GT-tests slagen. De volledige suite stopt op de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`. De [issuegeschiedenis](/Dropbox-veldapps/Issues/VA-20261202-2-BRO-XML-rendering/CHANGELOG.md) bewaart het vervolgverzoek en beide referentiebeelden.
+
+Voor [VA-20261202-2-BRO-XML-rendering](/Dropbox-veldapps/Issues/:/) toont de BHR-GT-editor na 400 ms zonder cursorbeweging één toast met het XML-pad en, waar beschikbaar, het dieptebereik. De toast deelt de lexicale XML-index met de SVG-selectie en werkt ook als **Weergave volgt editor** uitstaat. De gerichte tests en een geïsoleerde Chrome-proef met echte Ace en het MB-001-bestand bevestigen het voorbeeldpad, debounce, vervanging van de toast, behoud van focus en opruimen bij focusverlies. De volledige suite stopt bij de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`. Het referentiebeeld ligt lokaal bij het issue vanwege de sessiegegevens in beeld.
+
+Dezelfde toast werkt nu in GMW met het werkelijke buisnummer en in BHR-P met beide laaggrenzen. De eerste gedeelde versie veroorzaakte tijdens het laden een strict-mode-exceptie bij VCL's `inherited(arguments)`. De geërfde aanroepen staan nu in de VCL-facetten, met één gedeelde toastcontroller. De tracker wordt ook bij facetactivatie geregistreerd zodat een al gerenderde editor hem krijgt. Geïsoleerde Chrome-proeven met echte Ace en de echte VCL-inheritancemethode reproduceren de fout vóór de correctie en bevestigen cursorfeedback voor de drie aangeleverde XML-bestanden erna. De live gebruikerssessie is niet herladen. De vervolgverzoeken en het referentiebeeld staan in de [issuegeschiedenis](/Dropbox-veldapps/Issues/VA-20261202-2-BRO-XML-rendering/CHANGELOG.md).
+
+De volgende uitbreiding toont onder het XML-pad het resultaat van de bestaande SVG-bookmarkzoeker en de actuele markering. Bij een match vermeldt de toast de naam van het gekoppelde onderdeel. Een geïsoleerde Chrome-proef met echte Ace, de bestaande VCL-zoekroute en de drie aangeleverde XML-bestanden bevestigt de statussen voor BHR-GT-laag, GMW-filter en BHR-P-laagcomponent. De regressietest controleert ook een ontbrekende match, een gevonden onderdeel zonder markering, een wachtende bronvernieuwing, een verborgen Weergave en uitgeschakeld volgen.
+
+De BRO-volgoptie staat bij openen standaard aan en het gelokaliseerde label is zonder pictogram. Een expliciete uitstand blijft behouden bij heractivering. Het algemene BRO-facet bewaart nu de geregistreerde bronresolver en SVG-selectie van het huidige documenttype. In de Chrome-reproductie verving het algemene facet de BHR-P-padresolver terwijl er nog 28 bookmarks in de SVG stonden. Na de reparatie markeren BHR-P, GMW en BHR-GT in Chrome weer hun eigen SVG-doelen, ook nadat het algemene BRO-facet opnieuw is geactiveerd. De gerichte regressies slagen. De volledige suite stopt bij de bekende SAD-testfout `detachSikbPreviewLazyLoading is not defined`.
+
+Het vervolgrapport noemt gemiste matches bij `layer[0-0.1]/soil/soilNameNEN5104` en `monitoringTube[1]/sedimentSumpPresent`. De automatische XML-opmaak maakte de koppeling eerder ongeldig zonder een nieuwe parse te plannen. Bij deze opmaak verversen BHR-GT en de gedeelde BHR-P/GMW-route nu alleen de bronposities. Een echte Ace- en formatterproef met bestaande SVG’s reproduceerde beide meldingen en bevestigt de gemarkeerde laag en peilbuis na de correctie. BHR-P blijft werken en handmatige bronbewerkingen blokkeren de oude SVG-match. De relevante tests slagen. De volledige suite bereikt de bestaande SAD-harnessfout `detachSikbPreviewLazyLoading is not defined`.
+
+De toast onderscheidt een ontbrekende cursorsleutel van een sleutel zonder SVG-element en toont bij dat laatste de exacte BRO-sleutel. Bij de controle bleken twee GMW-bookmarks naar het voorkeursveld te wijzen terwijl de renderer de waarde uit een alternatief veld las. Maaiveld gebruikt nu dezelfde bron als de getoonde hoogte en Putcode dezelfde bron voor `wellCode`, `nitgCode` of `mapSheetCode`. De Chrome-proef controleert beide foutmeldingen en een echte markering in GMW, BHR-GT en BHR-P. De proef verwijdert daarvoor tijdelijk de bookmark uit de eigen SVG en controleert de getoonde sleutel tegen het verwijderde attribuut. De volledige suite stopt bij de bestaande SAD-testfout `detachSikbPreviewLazyLoading is not defined`.
+
+## `2026/12/16` — Meetpuntcodes MB/HB optioneel koppelen
+
+Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) bewaart create() de optionele boolean normalizeBoreholeCodes in de bestaande $bhrgtOverview-metadata. Bij uit ontbreekt het veld; de zes opgeslagen tabellen en de zichtbare projectie blijven intact. Matching en heranalyse blijven bij de BRO-scenario-eigenaar veldapps-gds-devtools. De scenario-aan/uit-regressie controleert de opgeslagen flag en de afwezigheid na uitzetten; BhrGtLabData en syntax/gerichte diffcontrole slagen. Geen browseracceptatie, build of uitrol.
 
 ## `2026/12/16` — BRO-labanalyses en releaseoverzicht
 
@@ -12,6 +121,8 @@ Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) en [VA-202612
 Voor [VA-20261122-1-Koops-BRO-BHR-GT](/Dropbox-veldapps/Issues/:/) krijgt het getagde versie-1-overzicht de vaste zichtbare volgorde Documenten, Monsters, Bepalingen, Meldingen, Conflicten, Bronverschillen en Nog koppelen. De zes bronkeys blijven het invoercontract; BRO-dekking wordt alleen zichtbaar hernoemd en Meldingen wordt bij classificatie opnieuw afgeleid. Alle niet-groene bestaande statussen, inclusief Geen bron en uitsluiting, plus overblijvende intervalmeldingen behouden context, selectie en de exacte beschikbare Reden. Zonder opgeslagen uitleg verschijnt een expliciete neutrale toelichting. Ontbrekende broncellen worden niet als nieuwe fouten bedacht. Een bepalingsnaam opent alle gerelateerde meldingen in de bestaande Hover; aantallen zijn geen exacte statusfilters, want de dekking betrekt ook intervalmetadata.
 
 BhrGtLabData.test.js en BHRGT.Handler.test.cjs slagen; de tweede draait ook de producer-/servercontracttests. De regressie controleert NL/EN, dubbele monsternummers met andere intervallen, volgorde, niet-groene en groene statussen, bronbehoud, herberekening van eventuele oude Meldingen, directe statuspillen en de echte facet-rendercallback. Syntax en de eigen whitespacecontrole slagen. Het echte MB09-bestand geeft 23 rijen en 260 meldingen: 43 Aanvullen (inclusief 23 intervalmeldingen), 55 gevonden/afleidbare adaptermeldingen en 162 Geen bron. Bronbestand en selectie blijven ongewijzigd. De algemene git diff --check meldt bestaande trailing whitespace in src/js/nameOf/methods.js. De twee screenshots zijn eenmaal SHA-256-geverifieerd gearchiveerd en geregistreerd. Browseracceptatie van deze UI is niet uitgevoerd; geen build, commit, push of uitrol.
+
+Vervolg 18:57: de Bepaling-doorklik verzamelt nu alle aanwezige bepalingen van het type uit de actuele monsterrijprojectie, inclusief Compleet, in plaats van alleen Meldingen. Geen bron levert geen bepaling op. Identiteit, selectie, bronwaarden en Reden blijven beschikbaar. De Hover geeft sel: [value] door, omdat de standaard AlphaView de laatste waarde van sel reflecteert; de vorige vlakke array opende daardoor slechts het laatste object. De bestaande regressie controleert de werkelijke facetcallback in NL/EN, alle zestien VG/WG-bepalingen, vijftien groene plus één oranje, nul/één/meerdere resultaten, projectiescope en de selectievorm van de standaard Hover. Het echte opgeslagen 15411-overzicht uit Downloads geeft lokaal zestien volumieke-massa- en zestien watergehaltebepalingen (elk vijftien Compleet en één Aanvullen), nul consistentieproeven en onveranderde invoer. BhrGtLabData, syntax en gerichte diffcontrole slagen. De normale Chrome-rapportageroute is geopend, maar de bestandsopening blokkeert op de extensie-instelling Allow access to file URLs; geen instellingen gewijzigd, geen nieuwe klikacceptatie of gemeten kolombreedte geclaimd. Tijdelijke tabs gesloten. Geen build, export, serverrequest of deploy. Twee screenshots eenmaal gearchiveerd en geregistreerd.
 
 ## `2026/12/15` — Naamgeving van het labanalysedocument
 

@@ -78,12 +78,14 @@ async function main() {
 			const names = ["rootFor", "is" + name + "Result", renderName, scheduleName];
 			if(source.includes("function apply" + name + "View(")) names.push("apply" + name + "View");
 			if(refreshName !== renderName) names.push(refreshName);
-			if(facet === "gmw") names.push("attachGmwProfileZoom");
+			if(facet === "bhrgt") names.push("bhrGtSourceState", "bhrGtSourceIndex", "installBhrGtSourceIdentity",
+				"resolveBhrGtSourceIdentity", "focusBhrGtPreviewIdentity", "invalidateBhrGtSourceIdentity");
 			if(facet === "gld") names.push("measurementDate", "chartRows");
 			const api = new Function(name, "BroPreview", "syncGmwActions", "GLD_CHART_COLOR",
 				names.map(n => functionSource(source, n)).join("\n") +
 				"\nreturn {refresh:" + refreshName + ", schedule:" + scheduleName + ", rootFor};"
-			)(domain, {createRegistry: () => ({items: {}}), instanceAttrs: () => ""}, () => {}, "blue");
+			)(domain, {createRegistry: () => ({items: {}}), instanceAttrs: () => "", trackSource() {},
+				attachProfileZoom() {}, detachProfileZoom() {}}, () => {}, "blue");
 			assert.strictEqual(api.rootFor(child), root);
 			assert.strictEqual(root.up("Tabs<Document>:root"), nested ? parent : null);
 			const parsed = {type, xml: {marker: "new"}};

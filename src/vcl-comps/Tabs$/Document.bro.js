@@ -907,8 +907,17 @@ function activateBroFacet(action) {
 		root.vars("document.applySpecificFacet", applySpecificBroFacet);
 		applyBroView(root);
 	}
-	root.vars("document.resolveSourceIdentity", validationResult ? null : resolveBroSourceIdentity);
-	root.vars("document.focusPreviewIdentity", validationResult ? null : focusBroPreviewIdentity);
+	const resolveExplicitIdentity = validationResult ? null : resolveBroSourceIdentity;
+	root.vars("document.bro.resolveExplicitIdentity", resolveExplicitIdentity);
+	// A rendered subtype owns its source bookmarks across BRO reactivation.
+	if(validationResult || root.vars("document.bro.sourceIdentityType") !== type) {
+		root.vars("document.bro.sourceIdentityType", null);
+		root.vars("document.resolveSourceIdentity", resolveExplicitIdentity);
+		root.vars("document.focusPreviewIdentity", validationResult ? null : focusBroPreviewIdentity);
+	}
+	if(!validationResult && root.vars(["document.sourceIdentity.followEditor"]) === undefined) {
+		root.vars("document.sourceIdentity.followEditor", true);
+	}
 	const previewNode = root.qs("#preview") && root.qs("#preview").getNode();
 	if(previewNode) previewNode.setAttribute("data-source-focus-target", "bro-document");
 	const syncSourceIdentityOption = root.vars(["document.sourceIdentity.syncOption"]);
@@ -954,6 +963,7 @@ function activateBroFacet(action) {
 			return validateBroXml(this, evt);
 		}
 	}],
+	["#toggle-document-follow-source", { content: locale("-follow-source-identity") }],
 	["#toggle-document-follow-source-option", { classes: "document-options-choice" }],
 	["#toggle-document-console-option", { classes: "document-options-choice" }],
 	[("#document-actions"), [

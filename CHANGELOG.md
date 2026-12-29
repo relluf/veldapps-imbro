@@ -1,3 +1,22 @@
+# `2026/12/29` — Extends BRO profile navigation and laboratory review
+
+BRO profiles share zoom and source selection, and BHR-GT lab overviews make specimen selection and determination details easier to inspect.
+
+## Profile navigation and zoom
+
+* Extends [src/BroPreview.js]() and the GMW, BHR-P and BHR-GT facets under [src/vcl-comps/Tabs$/]() with shared zoom, fit and presets up to 500%, preserving selection in the viewport where possible.
+* Adds source identities in [src/BhrGt.js]() for repeated depth intervals and XML path identities in [src/Bhr.js]() and [src/Gmw.js]() for objects without a GML ID.
+* Links cursor positions and multiple XML selections to blue SVG highlights, keeps focus in the editor and shows a debounced toast with the XML path and preview status.
+* Changes [src/vcl-comps/Tabs$/Document.bro.js]() to enable source following by default and preserve subtype bookmarks and the document's choice during reactivation.
+* Separates BP, CG and KV intervals in the BHR-GT **Onderzocht** track, with a shared bar for combined CG and KV and spaced labels.
+
+## Laboratory review and coverage
+
+* Extends [src/BhrGtLabData.js]() with maximum shear strength, orange reference review statuses and detail links from findings and determination types.
+* Updates [src/vcl-comps/Tabs$/Document.json.bhrgt-labdata.js]() with specimen selection checkboxes tied to saved export selections, and aligns text, pills and checkboxes in multiline rows.
+* Adds [test/BhrGtSourceIdentity.test.js]() and [test/BhrGtSourceSync.test.js](), extends the BRO profile, zoom, refresh and laboratory suites under [test/](), and updates [package.json]().
+* Updates [README.md](), [.md]() and [PROMPTS.md]() for profile navigation and lab review.
+
 # `2026/12/16` — Adds BHR-GT laboratory overviews and improves BRO source links
 
 Tagged BHR-GT laboratory overviews can be inspected and used to revise saved export selections. Nested validation results link back to their source.

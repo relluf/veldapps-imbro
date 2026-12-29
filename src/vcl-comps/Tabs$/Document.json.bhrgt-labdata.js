@@ -58,7 +58,7 @@ function determinationHover(root) {
 				vars: {
 					uri: "devtools/Alphaview<>",
 					"storage-uri": "BRO-BHR-GT.determination",
-					vars: { sel: table ? value : [value] }
+					vars: { sel: [value] }
 				}
 			}]);
 			if(disposed) {
@@ -159,6 +159,46 @@ async function setSavedExportSelection(root, indices, selected) {
 	return true;
 }
 
+// A list cell is reused as the user scrolls; remove selection handlers before
+// rendering a different column or a different table in that same cell.
+const selectionCells = new WeakSet();
+function renderSpecimenSelection(root, cell, value, attribute, source, row, result) {
+    if(selectionCells.delete(cell)) { cell.onclick = null; cell.onchange = null; }
+    const { labels, specimenIndices } = result.labData;
+    const record = source?.getObject(row);
+    const index = specimenIndices.get(record);
+    if(attribute !== labels.selection) return false;
+    const list = source.vars?.("navigation.list") || specimenList(root);
+    const column = list?.getColumnByAttribute(labels.selection);
+    if(!Number.isInteger(index)) {
+        if(column && column.getContent() === "&nbsp;&nbsp;&nbsp;") column.setContent(labels.selection);
+        return false;
+    }
+    const snapshot = result.root.$bhrgtOverview?.export;
+    const available = (snapshot?.selectionCandidates || []).concat(snapshot?.selection || [])
+        .some(item => item.rowIndex === index);
+    const selected = value === labels.yes;
+    if(column && column.getContent() !== "&nbsp;&nbsp;&nbsp;") column.setContent("&nbsp;&nbsp;&nbsp;");
+    cell.innerHTML = '<input type="checkbox" class="bhrgt-selection-checkbox" aria-label="' + LabData.escape(labels.selection) + '"' +
+        (selected ? ' checked' : '') + (!available && !selected ? ' disabled' : '') + '>';
+    cell.title = !available && !selected ? labels.selectionUnavailable : labels.selection;
+    selectionCells.add(cell);
+    cell.onclick = event => event.stopPropagation();
+    cell.onchange = async event => {
+        event.stopPropagation();
+        const input = event.target;
+        input.disabled = true;
+        try {
+            await root.vars(["bhrgtLabData.setExportSelection"])([index], input.checked);
+        } catch(error) {
+            input.checked = selected;
+            root.app().print(error);
+            root.app().toast({ content: error.message === labels.selectionUnavailable ? labels.selectionUnavailable : labels.selectionError });
+        } finally { input.disabled = !available && !selected; }
+    };
+    return { autoWidthText: "    " };
+}
+
 function activateLabData(action) {
 	const root = action.up("Tabs<Document>:root") || action.up(":root");
 	const data = root.vars(["parser-document-result"])?.labData;
@@ -189,10 +229,12 @@ function activateLabData(action) {
 				renderCell: (cell, value, attribute, source, row) => {
 					const result = root.vars(["parser-document-result"]);
 					const { labels } = result.labData;
+					const selection = renderSpecimenSelection(root, cell, value, attribute, source, row, result);
+					if(selection) return selection;
 					const coverage = result.view[labels.coverageTitle];
-					const openMessages = attribute === labels.quantity && coverage.includes(source.getObject(row)) ?
-						quantity => openDetails(result.view[labels.messages].filter(message => message[labels.quantity] === quantity)) : null;
-					return LabData.renderOverviewCell(cell, value, attribute, source, row, openDetails, openMessages);
+					const openDeterminations = attribute === labels.quantity && coverage.includes(source.getObject(row)) ?
+						quantity => openDetails(LabData.determinationsFor(result, quantity)) : null;
+					return LabData.renderOverviewCell(cell, value, attribute, source, row, openDetails, openDeterminations, openDetails);
 				},
 				messageColumn: data.labels.missing,
 				objectContentKey: data.labels.status,

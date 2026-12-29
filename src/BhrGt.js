@@ -1,5 +1,7 @@
-define(function() {
+define(function(require) {
 	"use strict";
+
+	const BroPreview = require("./BroPreview");
 
 	const LAYER_KINDS = [
 		"layer",
@@ -30,6 +32,12 @@ define(function() {
 		completedInterval: "#6f7d91",
 		contaminatedInterval: "#c65757"
 	};
+	const ANALYSIS_COLUMNS = [
+		{ code: "BP", types: ["basisparameter"] },
+		{ code: "CG", types: ["consistentie", "consistentieKorrelverdeling"] },
+		{ code: "KV", types: ["korrelgrootteverdeling", "consistentieKorrelverdeling"] }
+	];
+	const ANALYSIS_LABEL_HEIGHT = 12;
 	const MATERIALS = {
 		sand: { label: "Zand", color: "#f3dd19", pattern: "bhrgt-sand" },
 		gravel: { label: "Grind", color: "#dda91f", pattern: "bhrgt-gravel" },
@@ -339,14 +347,14 @@ define(function() {
 		}).filter(value => value.items.length);
 	}
 	function collectedIntervalTrack(xml, definition) {
-		const items = descendants(xml, definition.kind).map(source => intervalItem(
-			source,
-			definition.kind,
-			definition.begin,
-			definition.end,
-			definition.itemTitle(source),
-			definition.detail(source)
-		));
+		const items = descendants(xml, definition.kind).map(source => {
+			const item = intervalItem(source, definition.kind, definition.begin, definition.end,
+				definition.itemTitle(source), definition.detail(source));
+			if(item && definition.kind === "investigatedInterval") {
+				item.analysisType = childText(source, "analysisType");
+			}
+			return item;
+		});
 		return track(definition.kind, definition.title, items);
 	}
 	const TRACK_DEFINITIONS = [{
@@ -408,6 +416,113 @@ define(function() {
 				};
 			}));
 	}
+	// Shared by parsed-model decoration and the editor's source-range index.
+	const SOURCE_INTERVAL_FIELDS = Object.assign(Object.create(null), {
+		layer: ["upperBoundary", "lowerBoundary"],
+		notDescribedInterval: ["beginDepth", "endDepth"],
+		postSedimentaryDiscontinuity: ["beginDepth", "endDepth"],
+		excavatedLayer: ["upperBoundary", "lowerBoundary"],
+		fluidMudLayer: [null, "thickness"],
+		investigatedInterval: ["beginDepth", "endDepth"],
+		boredInterval: ["beginDepth", "endDepth"],
+		sampledInterval: ["beginDepth", "endDepth"],
+		completedInterval: ["beginDepth", "endDepth"],
+		contaminatedInterval: ["beginDepth", "endDepth"]
+	});
+	function sourceIdentityBuilder() {
+		const counters = { log: 0, boring: 0 };
+		const occurrences = Object.create(null);
+		return {
+			scope(name, parent) {
+				if(name === "descriptiveBoreholeLog") return "log-" + counters.log++;
+				if(name === "boring") return "boring-" + counters.boring++;
+				return parent || "document-0";
+			},
+			identity(kind, scope, values) {
+				const fields = SOURCE_INTERVAL_FIELDS[kind];
+				const from = fields[0] ? numberOf(values[fields[0]]) : 0;
+				const to = numberOf(values[fields[1]]);
+				if(from === null || to === null) return null;
+				const begin = Math.min(from, to);
+				const end = Math.max(from, to);
+				const base = "bhrgt:" + scope + ":" + kind + ":" + begin + ":" + end;
+				const occurrence = occurrences[base] || 0;
+				occurrences[base] = occurrence + 1;
+				return { key: base + ":" + occurrence, scope: scope, kind: kind,
+					beginDepth: begin, endDepth: end, occurrence: occurrence };
+			}
+		};
+	}
+	function modelSourceIdentities(xml) {
+		const builder = sourceIdentityBuilder();
+		const identities = new WeakMap();
+		const seen = new WeakSet();
+		const visit = (object, scope) => {
+			if(!object || typeof object !== "object" || seen.has(object)) return;
+			seen.add(object);
+			Object.keys(object).filter(key => !isAttributeKey(key)).forEach(key => {
+				const name = localName(key);
+				asArray(object[key]).forEach(value => {
+					const nextScope = builder.scope(name, scope);
+					if(SOURCE_INTERVAL_FIELDS[name] && value && typeof value === "object") {
+						const values = {};
+						SOURCE_INTERVAL_FIELDS[name].filter(Boolean).forEach(field =>
+							values[field] = directValues(value, field)[0]);
+						identities.set(value, builder.identity(name, nextScope, values));
+					}
+					visit(value, nextScope);
+				});
+			});
+		};
+		visit(xml, "document-0");
+		return identities;
+	}
+	function sourceIndex(text) {
+		const builder = sourceIdentityBuilder();
+		const index = BroPreview.sourceRanges(text, (frame, parent, start) => {
+			const record = { start: start, name: frame.name, parent: parent && parent.record };
+			frame.scope = builder.scope(frame.name, parent && parent.scope);
+			if(SOURCE_INTERVAL_FIELDS[frame.name]) record.values = {};
+			return record;
+		}, (frame, parent) => {
+			const fields = parent && SOURCE_INTERVAL_FIELDS[parent.name];
+			if(fields && fields.includes(frame.name) && !(frame.name in parent.record.values)) {
+				parent.record.values[frame.name] = BroPreview.decodeNumericEntities(frame.text);
+			}
+			if(frame.record.values) {
+				const identity = builder.identity(frame.name, frame.scope, frame.record.values);
+				frame.record.identity = identity;
+				if(identity) {
+					frame.record.locationLabel = frame.name + "[" + identity.beginDepth + "-" + identity.endDepth + "]";
+				}
+			}
+		});
+		return {
+			valid: index.valid,
+			records: index.records.filter(record => record.values),
+			positionOf: index.positionOf,
+			at(cursor) {
+				let record = index.at(cursor);
+				while(record && !record.values) record = record.parent;
+				return record || null;
+			},
+			locationAt(cursor) {
+				return BroPreview.locationPath(index.at(cursor));
+			}
+		};
+	}
+
+	function itemSourceAttrs(item, attrs) {
+		const identity = item.sourceIdentity;
+		if(!identity) return attrs;
+		if(attrs.indexOf(" data-source-id=") === -1) {
+			attrs += " data-source-id='" + escapeHtml(identity.key) + "'";
+		}
+		if(attrs.indexOf(" data-source-focus-target=") === -1) attrs += " data-source-focus-target='bro-instance'";
+		return attrs + " data-bhrgt-key='" + escapeHtml(identity.key) + "' data-bhrgt-kind='" + identity.kind +
+			"' data-bhrgt-scope='" + identity.scope + "' data-depth-from='" + identity.beginDepth +
+			"' data-depth-to='" + identity.endDepth + "'";
+	}
 	function model(result) {
 		const xml = xmlOf(result);
 		const document = inspectionDocumentOf(xml);
@@ -416,6 +531,8 @@ define(function() {
 			.concat([excavatedTrack(xml), fluidMudTrack(xml)])
 			.filter(value => value.items.length);
 		const items = tracks.reduce((all, value) => all.concat(value.items), []);
+		const identities = modelSourceIdentities(xml);
+		items.forEach(item => item.sourceIdentity = identities.get(item.source) || null);
 		const finalDepths = descendants(xml, "finalDepthBoring").map(numberOf).filter(value => value !== null);
 		const maximumItemDepth = items.reduce((maximum, item) => Math.max(maximum, item.endDepth), 0);
 		const finalDepth = Math.max.apply(Math, [0].concat(finalDepths));
@@ -516,6 +633,55 @@ define(function() {
 			"<rect width='10' height='10' fill='#d5c1e1'/><path d='M0 5L3 2L7 8L10 5' fill='none' stroke='#725187' stroke-width='1.5'/></pattern>" +
 			"</defs>";
 	}
+	function analysisLabelRows(items) {
+		const labels = items.flatMap(item => {
+			const columns = [];
+			ANALYSIS_COLUMNS.forEach((column, index) => {
+				if(column.types.includes(item.analysisType)) columns.push(index);
+			});
+			return columns.length ? [{
+				item: item,
+				columns: columns,
+				code: columns.map(index => ANALYSIS_COLUMNS[index].code).join(" + "),
+				depth: (item.beginDepth + item.endDepth) / 2
+			}] : [];
+		}).sort((a, b) => a.depth - b.depth);
+
+		// A combined label reserves the same row in both columns.
+		const rows = ANALYSIS_COLUMNS.map(() => 0);
+		for(let index = labels.length - 1; index >= 0; index--) {
+			const label = labels[index];
+			label.rowsBelow = Math.max(...label.columns.map(column => rows[column]));
+			label.columns.forEach(column => { rows[column] = label.rowsBelow + 1; });
+		}
+		return { labels: labels, height: Math.max(...rows) * ANALYSIS_LABEL_HEIGHT };
+	}
+	function analysisLabelPositions(labels, top, height, scale) {
+		const next = ANALYSIS_COLUMNS.map(() => top + ANALYSIS_LABEL_HEIGHT / 2);
+		return new Map(labels.map(label => {
+			const middle = top + label.depth * scale;
+			const minimum = Math.max(...label.columns.map(column => next[column]));
+			const maximum = top + height - (label.rowsBelow + 0.5) * ANALYSIS_LABEL_HEIGHT;
+			const y = Math.min(maximum, Math.max(minimum, middle));
+			label.columns.forEach(column => { next[column] = y + ANALYSIS_LABEL_HEIGHT; });
+			return [label.item, { ...label, y: y, middle: middle }];
+		}));
+	}
+	function analysisInterval(label, x, width, y, height) {
+		const columnWidth = width / ANALYSIS_COLUMNS.length;
+		const left = x + label.columns[0] * columnWidth;
+		const barWidth = columnWidth * label.columns.length;
+		const textX = left + barWidth / 2;
+		const color = COLORS.investigatedInterval;
+		// Link a displaced label to the scaled interval.
+		const leader = Math.abs(label.y - label.middle) > ANALYSIS_LABEL_HEIGHT / 2 ?
+			"<line class='analysis-label-leader' x1='" + textX + "' x2='" + textX +
+			"' y1='" + label.middle + "' y2='" + label.y + "' stroke='" + color + "'/>" : "";
+		return "<rect x='" + left + "' y='" + y + "' width='" + barWidth +
+			"' height='" + height + "' fill='" + color + "'/>" + leader +
+			"<text class='analysis-label' x='" + textX + "' y='" + (label.y + 3) +
+			"' text-anchor='middle' font-size='9' font-weight='600'>" + label.code + "</text>";
+	}
 	function svg(model_, options) {
 		options = options || {};
 		const instanceAttrs = (instance, label, meta) => typeof options.instanceAttrs === "function" ?
@@ -534,13 +700,16 @@ define(function() {
 		const metadataWidth = model_.metadata && model_.metadata.length ? 340 : 0;
 		const top = 78;
 		const bottom = 34;
-		const plotHeight = Math.max(520, Math.min(1400, displayedDepth * 72));
+		const investigated = intervalTracks.find(track => track.key === "investigatedInterval");
+		const analysisRows = analysisLabelRows(investigated ? investigated.items : []);
+		const plotHeight = Math.max(520, Math.min(1400, displayedDepth * 72), analysisRows.height);
 		const plottedWidth = layerTracks.length * (layerTrackWidth + trackGap) +
 			intervalTracks.length * (intervalTrackWidth + trackGap);
 		const metadataX = axisWidth + plottedWidth + 10;
 		const width = metadataX + metadataWidth + 18;
 		const height = top + plotHeight + bottom;
 		const scale = plotHeight / displayedDepth;
+		const analysisLabels = analysisLabelPositions(analysisRows.labels, top, plotHeight, scale);
 		let content = "<svg class='bhrgt-log' xmlns='http://www.w3.org/2000/svg' " +
 			"width='" + width + "' height='" + height + "' viewBox='0 0 " + width + " " + height + "'>";
 		content += svgPatterns(patternSuffix);
@@ -567,10 +736,11 @@ define(function() {
 				const itemHeight = Math.max(2, (item.endDepth - item.beginDepth) * scale);
 				const bands = item.materialBands || [];
 				content += "<g class='profile-layer interval-" + escapeHtml(item.kind) + "'" +
-					instanceAttrs(item.source, "Open laag " + item.title, {
+					itemSourceAttrs(item, instanceAttrs(item.source, "Open laag " + item.title, {
+						sourceIdentity: item.sourceIdentity && item.sourceIdentity.key,
 						type: item.schemaKind === "layer" ? "Laag" : KIND_LABELS[item.kind] || "Diepteobject",
 						label: formatNumber(item.beginDepth) + "–" + formatNumber(item.endDepth) + " m"
-					}) + "><title>" +
+					})) + "><title>" +
 					escapeHtml(itemTooltip(item)) + "</title>";
 				if(bands.length) {
 					let bandX = x;
@@ -609,20 +779,39 @@ define(function() {
 			content += "<rect class='track-background' x='" + x + "' y='" + top + "' width='" + intervalTrackWidth +
 				"' height='" + plotHeight + "' fill='#fbfcfd' stroke='#cfd5da' stroke-width='1' " +
 				"shape-rendering='crispEdges'/>";
+			if(track_ === investigated) {
+				const columnWidth = intervalTrackWidth / ANALYSIS_COLUMNS.length;
+				ANALYSIS_COLUMNS.forEach((column, index) => {
+					const left = x + index * columnWidth;
+					if(index > 0) content += "<line class='analysis-column-divider' x1='" + left + "' x2='" + left +
+						"' y1='" + top + "' y2='" + (top + plotHeight) + "' stroke='#d6dfe7'/>";
+					content += "<text class='analysis-column-heading' x='" + (left + columnWidth / 2) +
+						"' y='64' text-anchor='middle' fill='#53616b' font-size='10' font-weight='600'>" + column.code + "</text>";
+				});
+			}
 			track_.items.forEach(item => {
 				const y = top + item.beginDepth * scale;
 				const itemHeight = Math.max(2, (item.endDepth - item.beginDepth) * scale);
+				const label = analysisLabels.get(item);
+				const type = KIND_LABELS[item.kind] || item.title;
+				const code = label ? " " + label.code : "";
 				content += "<g class='interval interval-" + escapeHtml(item.kind) + "'" +
-					instanceAttrs(item.source, "Open " + (KIND_LABELS[item.kind] || item.title), {
+					itemSourceAttrs(item, instanceAttrs(item.source, "Open " + type + code, {
+						sourceIdentity: item.sourceIdentity && item.sourceIdentity.key,
 						type: KIND_LABELS[item.kind] || "Diepte-interval",
 						label: formatNumber(item.beginDepth) + "–" + formatNumber(item.endDepth) + " m"
-					}) + "><title>" +
-					escapeHtml(itemTooltip(item)) + "</title><rect x='" + x + "' y='" + y + "' width='" +
-					intervalTrackWidth + "' height='" + itemHeight + "' fill='" + item.color + "'/>";
-				if(itemHeight >= 17) content += "<text class='item-title' x='" + (x + 7) + "' y='" +
-					(y + 14) + "'>" + escapeHtml(item.title) + "</text>";
-				if(itemHeight >= 34 && item.detail) content += "<text class='item-detail' x='" + (x + 7) +
-					"' y='" + (y + 29) + "'>" + escapeHtml(item.detail) + "</text>";
+					})) + "><title>" +
+					escapeHtml(itemTooltip(item)) + "</title>";
+				if(label) {
+					content += analysisInterval(label, x, intervalTrackWidth, y, itemHeight);
+				} else {
+					content += "<rect x='" + x + "' y='" + y + "' width='" + intervalTrackWidth +
+						"' height='" + itemHeight + "' fill='" + item.color + "'/>";
+					if(itemHeight >= 17) content += "<text class='item-title' x='" + (x + 7) + "' y='" +
+						(y + 14) + "'>" + escapeHtml(item.title) + "</text>";
+					if(itemHeight >= 34 && item.detail) content += "<text class='item-detail' x='" + (x + 7) +
+						"' y='" + (y + 29) + "'>" + escapeHtml(item.detail) + "</text>";
+				}
 				content += "</g>";
 			});
 		});
@@ -692,6 +881,7 @@ define(function() {
 		descendants: descendants,
 		directValues: directValues,
 		model: model,
+		sourceIndex: sourceIndex,
 		materialBands: materialBands,
 		render: render,
 		svg: svg,

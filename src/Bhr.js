@@ -262,10 +262,12 @@ define(function() {
 		const bored = track("boredInterval", "Boortraject", descendants(xml, "boringTool")
 			.map(tool => {
 				const interval = directValues(tool, "boredInterval")[0];
-				return interval && intervalItem(interval, "boredInterval", "beginDepth", "endDepth",
+				const item = interval && intervalItem(interval, "boredInterval", "beginDepth", "endDepth",
 					childText(tool, "boringToolType") || "Geboord interval",
 					childText(tool, "boringToolDiameter") ?
 						"Ø " + childText(tool, "boringToolDiameter") + " mm" : "");
+				if(item) item.tool = tool;
+				return item;
 			}));
 		const investigated = track("investigatedInterval", "Onderzochte intervallen",
 			descendants(xml, "investigatedInterval").map(wrapper => {
@@ -278,7 +280,7 @@ define(function() {
 	}
 	function marker(source, name, title, color) {
 		const depth = childNumber(source, name);
-		return depth === null ? null : { depth: depth, title: title, color: color, source: source };
+		return depth === null ? null : { depth: depth, title: title, color: color, source: source, field: name };
 	}
 	function markersOf(xml) {
 		const result = descendants(xml, "result")[0] || xml;
@@ -431,7 +433,7 @@ define(function() {
 				const itemHeight = Math.max(2, (item.endDepth - item.beginDepth) * scale);
 				content += "<g class='profile-layer interval-" + escapeHtml(item.kind) + "'" +
 					instanceAttrs(item.source, "Open " + (KIND_LABELS[item.kind] || item.title), {
-						type: KIND_LABELS[item.kind] || "Bodemlaag",
+						type: KIND_LABELS[item.kind] || "Bodemlaag", sourceBookmark: true,
 						label: formatNumber(item.beginDepth) + "–" + formatNumber(item.endDepth) + " m"
 					}) + "><title>" + escapeHtml(itemTooltip(item)) + "</title>";
 				let bandX = x;
@@ -440,7 +442,7 @@ define(function() {
 					content += "<rect class='component-band' x='" + bandX + "' y='" + y + "' width='" +
 						bandWidth + "' height='" + itemHeight + "' fill='" + materialFill(component.kind, suffix) + "'" +
 						instanceAttrs(component.source, "Open laagcomponent " + component.title, {
-							type: "Laagcomponent",
+							type: "Laagcomponent", sourceBookmark: component.source !== item.source,
 							label: component.title + " (" + formatNumber(component.percentage) + "%)"
 						}) + "/>";
 					bandX += bandWidth;
@@ -471,6 +473,7 @@ define(function() {
 				content += "<g class='interval interval-" + escapeHtml(item.kind) + "'" +
 					instanceAttrs(item.source, "Open " + (KIND_LABELS[item.kind] || item.title), {
 						type: KIND_LABELS[item.kind] || "Diepte-interval",
+						sourceBookmark: item.tool ? [item.source, item.tool] : true,
 						label: formatNumber(item.beginDepth) + "–" + formatNumber(item.endDepth) + " m"
 					}) + "><title>" + escapeHtml(itemTooltip(item)) + "</title><rect x='" + x + "' y='" + y +
 					"' width='" + intervalWidth + "' height='" + itemHeight + "' fill='" + item.color + "'/>";
@@ -484,7 +487,8 @@ define(function() {
 		model_.markers.forEach(marker_ => {
 			const y = top + marker_.depth * scale;
 			content += "<g class='depth-marker'" + instanceAttrs(marker_.source, "Open " + marker_.title, {
-				type: marker_.title, label: formatNumber(marker_.depth) + " m"
+				type: marker_.title, label: formatNumber(marker_.depth) + " m",
+				sourceBookmark: [{owner: marker_.source, field: marker_.field}]
 			}) + "><line x1='" + axisWidth + "' y1='" + y + "' x2='" + (metadataX - gap) + "' y2='" + y +
 				"' stroke='" + marker_.color + "'/><text x='" + (axisWidth + 5) + "' y='" + (y - 4) + "' fill='" +
 				marker_.color + "'>" + escapeHtml(marker_.title + " " + formatNumber(marker_.depth) + " m") + "</text></g>";
